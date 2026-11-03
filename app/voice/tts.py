@@ -1,26 +1,72 @@
+import asyncio
+import concurrent.futures
 import io
+import re
 import wave
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
+
 from app.config import settings
+from app.logging_config import audit_logger
+
+
+def split_into_sentences(text: str) -> list[str]:
+    """
+    Divide un texto en oraciones naturales para síntesis progresiva por voz.
+    Preserva signos de puntuación y agrupa fragmentos muy cortos.
+    """
+    if not text or not text.strip():
+        return []
+
+    raw_sentences = re.split(r"(?<=[.!?;\n])\s+", text.strip())
+    sentences = []
+    buffer = ""
+
+    for s in raw_sentences:
+        s = s.strip()
+        if not s:
+            continue
+        if buffer:
+            buffer += " " + s
+        else:
+            buffer = s
+
+        # Si supera 25 caracteres o termina con punto/interrogación/exclamación, consolidar
+        if len(buffer) >= 25 or s.endswith((".", "!", "?")):
+            sentences.append(buffer)
+            buffer = ""
+
+    if buffer:
+        if sentences:
+            sentences[-1] += " " + buffer
+        else:
+            sentences.append(buffer)
+
+    return sentences
 
 
 class LocalTTSService:
     """
-    Servicio de Text-to-Speech con soporte para Piper y fallback de audio.
-    Sintetiza texto plano en audio WAV monoaural.
+    Servicio de Text-to-Speech de alta definición con arquitectura híbrida a costo cero ($0.00):
+    1. Primario: Edge-TTS Neural ('es-AR-ElenaNeural' a 24 kHz, 0% CPU).
+    2. Fallback local: Piper TTS ONNX ('es_AR-daniela-high' / offline).
+    3. Fallback cliente: Web Speech API del navegador si no hay binarios ni red.
     """
 
-    def __init__(self, voice_model_path: Optional[str] = None):
+    _piper_cache: dict[str, Any] = {}
+
+    def __init__(
+        self,
+        voice_model_path: Optional[str] = None,
+        edge_voice: Optional[str] = None,
+        provider: Optional[str] = None,
+    ):
         self.voice_model_path = voice_model_path or settings.tts_model
-        self._piper_voice = None
-        self._tried_loading = False
+        self.edge_voice = edge_voice or settings.tts_voice_edge
+        self.provider = (provider or settings.tts_provider).lower().strip()
 
     def _get_piper(self):
-        if self._tried_loading:
-            return self._piper_voice
-
-        self._tried_loading = True
+        """Obtiene la instancia cargada de Piper desde la caché o la inicializa."""
         candidates = [
             Path(self.voice_model_path),
             Path(f"{self.voice_model_path}.onnx"),
@@ -28,36 +74,104 @@ class LocalTTSService:
             Path("models") / self.voice_model_path,
             Path("data/models") / f"{self.voice_model_path}.onnx",
             Path("data/models") / self.voice_model_path,
+            Path("models/es_AR-daniela-high.onnx"),
+            Path("models/es_ES-davefx-medium.onnx"),
         ]
+
         model_file = None
         for cand in candidates:
             if cand.exists() and cand.is_file() and cand.suffix == ".onnx":
-                model_file = cand
+                model_file = cand.resolve()
                 break
 
-        if model_file is not None:
-            try:
-                import piper
-                self._piper_voice = piper.PiperVoice.load(str(model_file))
-            except Exception:
-                self._piper_voice = None
-        return self._piper_voice
+        if model_file is None:
+            return None
 
-    def synthesize_wav_bytes(self, text: str) -> Optional[bytes]:
-        """
-        Sintetiza texto a bytes de archivo WAV.
-        Si hay un modelo Piper local disponible, lo utiliza.
-        De lo contrario, retorna None permitiendo que el cliente use síntesis nativa de navegador.
-        """
-        if not text:
+        cache_key = str(model_file)
+        if cache_key in LocalTTSService._piper_cache:
+            return LocalTTSService._piper_cache[cache_key]
+
+        try:
+            import piper
+            voice = piper.PiperVoice.load(str(model_file))
+            LocalTTSService._piper_cache[cache_key] = voice
+            audit_logger.info(f"Modelo Piper ONNX cargado en memoria [{model_file.name}]")
+            return voice
+        except Exception as e:
+            audit_logger.warning(f"No se pudo cargar modelo Piper [{model_file}]: {e}")
+            return None
+
+    def synthesize_piper(self, text: str) -> Optional[bytes]:
+        """Sintetiza texto a audio WAV monoaural mediante Piper ONNX local."""
+        if not text or not text.strip():
             return None
 
         voice = self._get_piper()
-        if voice is not None:
+        if voice is None:
+            return None
+
+        try:
             wav_io = io.BytesIO()
             with wave.open(wav_io, "wb") as wav_file:
-                voice.synthesize_wav(text, wav_file)
+                voice.synthesize_wav(text.strip(), wav_file)
             return wav_io.getvalue()
+        except Exception as e:
+            audit_logger.error(f"Error en síntesis Piper: {e}")
+            return None
 
-        return None
+    async def synthesize_edge_tts(self, text: str) -> Optional[bytes]:
+        """Sintetiza texto a audio MP3 de alta fidelidad con Microsoft Edge TTS neural."""
+        if not text or not text.strip():
+            return None
 
+        try:
+            import edge_tts
+            communicate = edge_tts.Communicate(text.strip(), voice=self.edge_voice)
+            audio_buffer = bytearray()
+            async for chunk in communicate.stream():
+                if chunk.get("type") == "audio" and "data" in chunk:
+                    audio_buffer.extend(chunk["data"])
+
+            if audio_buffer:
+                return bytes(audio_buffer)
+            return None
+        except Exception as e:
+            audit_logger.warning(f"Falla temporal en Edge-TTS ({self.edge_voice}): {e}. Recurriendo a fallback Piper.")
+            return None
+
+    async def synthesize_async(self, text: str) -> Optional[bytes]:
+        """
+        Sintetiza texto asíncronamente respetando la estrategia híbrida:
+        Intenta Edge-TTS neural; si falla o el proveedor es piper, recurre a Piper local.
+        """
+        if not text or not text.strip():
+            return None
+
+        if self.provider in ("hybrid", "edge", "edge-tts"):
+            audio = await self.synthesize_edge_tts(text)
+            if audio:
+                return audio
+
+        # Fallback a Piper local ejecutado en thread worker para no bloquear el event loop
+        return await asyncio.to_thread(self.synthesize_piper, text)
+
+    def synthesize_wav_bytes(self, text: str) -> Optional[bytes]:
+        """
+        Método síncrono retrocompatible para sintetizar texto a bytes de audio.
+        """
+        if not text or not text.strip():
+            return None
+
+        if self.provider == "piper":
+            return self.synthesize_piper(text)
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+
+        if loop and loop.is_running():
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                return pool.submit(lambda: asyncio.run(self.synthesize_async(text))).result()
+        else:
+            return asyncio.run(self.synthesize_async(text))

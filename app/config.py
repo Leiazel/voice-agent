@@ -39,10 +39,12 @@ class Settings(BaseSettings):
 
     # Pipeline de voz
     vad_provider: str = Field(default="silero", alias="VAD_PROVIDER")
-    stt_provider: str = Field(default="faster-whisper", alias="STT_PROVIDER")
+    stt_provider: str = Field(default="hybrid", alias="STT_PROVIDER")
     stt_model: str = Field(default="base", alias="STT_MODEL")
-    tts_provider: str = Field(default="piper", alias="TTS_PROVIDER")
-    tts_model: str = Field(default="es_ES-davefx-medium", alias="TTS_MODEL")
+    stt_groq_model: str = Field(default="whisper-large-v3-turbo", alias="STT_GROQ_MODEL")
+    tts_provider: str = Field(default="hybrid", alias="TTS_PROVIDER")
+    tts_voice_edge: str = Field(default="es-AR-ElenaNeural", alias="TTS_VOICE_EDGE")
+    tts_model: str = Field(default="es_AR-daniela-high", alias="TTS_MODEL")
 
 
 settings = Settings()

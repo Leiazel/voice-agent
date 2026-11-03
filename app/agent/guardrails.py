@@ -109,3 +109,32 @@ def sanitize_for_speech(text: str) -> str:
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
 
     return cleaned
+
+
+def format_for_tts(text: str) -> str:
+    """
+    Normaliza el texto para síntesis de voz fonéticamente natural:
+    - Convierte códigos como 'RES-1001' a 'código R-E-S 1001'.
+    - Convierte precios como '$9500' a '9500 pesos'.
+    - Convierte horarios como '20:30' a '20 y 30' y '12:00' a '12 horas'.
+    - Elimina símbolos y caracteres que causan pronunciación artificial.
+    """
+    if not text:
+        return ""
+
+    cleaned = sanitize_for_speech(text)
+
+    # 1. Códigos de reserva amigables para el oído
+    cleaned = re.sub(r"(?i)(?:código\s+)?\bRES-(\d+)\b", r"código R-E-S \1", cleaned)
+
+    # 2. Precios en pesos
+    cleaned = re.sub(r"\$\s*(\d+)", r"\1 pesos", cleaned)
+
+    # 3. Horarios naturales
+    cleaned = re.sub(r"\b(\d{1,2}):00\b", r"\1 horas", cleaned)
+    cleaned = re.sub(r"\b(\d{1,2}):(\d{2})\b", r"\1 y \2", cleaned)
+
+    # 4. Limpieza de caracteres no orales
+    cleaned = re.sub(r"[#*_~`^<>{}\[\]|\\]", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+

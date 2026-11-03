@@ -5,10 +5,15 @@ from typing import Optional
 import numpy as np
 from faster_whisper import WhisperModel
 from app.config import settings
+from app.logging_config import audit_logger
 
 
 class FasterWhisperSTT:
-    """Servicio de Speech-to-Text utilizando faster-whisper en CPU con precisión int8."""
+    """
+    Servicio de Speech-to-Text híbrido de alta precisión a costo cero ($0.00):
+    1. Primario (Cloud): Groq Whisper Large-v3-Turbo (ultrarrápido, ~180ms, 0% CPU).
+    2. Fallback (Local): Faster-Whisper int8 en CPU (100% offline, sin dependencias de red).
+    """
 
     _instance: Optional["FasterWhisperSTT"] = None
     _model: Optional[WhisperModel] = None
@@ -30,14 +35,44 @@ class FasterWhisperSTT:
             )
         return FasterWhisperSTT._model
 
-    def transcribe_audio_bytes(self, pcm_bytes: bytes, sample_rate: int = 16000) -> str:
-        """
-        Transcribe un buffer de audio PCM de 16 bits monoaural a texto en español.
-        """
-        if not pcm_bytes:
-            return ""
+    def _transcribe_groq(self, wav_bytes: bytes) -> Optional[str]:
+        """Intenta transcribir usando la API gratuita de Groq Whisper Large v3 Turbo."""
+        api_key = settings.openai_api_key.strip()
+        if not api_key:
+            return None
 
-        # Convertir bytes int16 a numpy float32 normalizado (-1.0 a 1.0)
+        url = f"{settings.openai_base_url.rstrip('/')}/audio/transcriptions"
+        headers = {"Authorization": f"Bearer {api_key}"}
+        files = {"file": ("audio.wav", wav_bytes, "audio/wav")}
+        data = {
+            "model": settings.stt_groq_model,
+            "language": "es",
+            "prompt": "Trattoria Bella Vista, reservas, comensales, horarios, alérgenos, lasaña, risotto, tiramisú, ensalada, mesa, RES-1001, bife de chorizo.",
+            "temperature": "0.0",
+        }
+
+        try:
+            import httpx
+            with httpx.Client(timeout=3.5) as client:
+                resp = client.post(url, headers=headers, files=files, data=data)
+                if resp.status_code == 200:
+                    result = resp.json()
+                    text = result.get("text", "").strip()
+                    if text:
+                        return text
+                else:
+                    audit_logger.warning(
+                        f"Groq STT respondió status {resp.status_code}. Activando fallback local."
+                    )
+        except Exception as e:
+            audit_logger.warning(
+                f"Falla o timeout en Groq STT ({e}). Activando fallback local Faster-Whisper."
+            )
+
+        return None
+
+    def _transcribe_local(self, pcm_bytes: bytes) -> str:
+        """Transcribe localmente con Faster-Whisper int8 en CPU."""
         audio_int16 = np.frombuffer(pcm_bytes, dtype=np.int16)
         if len(audio_int16) == 0:
             return ""
@@ -57,6 +92,23 @@ class FasterWhisperSTT:
         transcript_parts = [segment.text.strip() for segment in segments]
         return " ".join(filter(None, transcript_parts))
 
+    def transcribe_audio_bytes(self, pcm_bytes: bytes, sample_rate: int = 16000) -> str:
+        """
+        Transcribe un buffer de audio PCM de 16 bits monoaural a texto en español.
+        Prioriza Groq Whisper Large v3 Turbo si está disponible y configurado;
+        recurre de manera automática a Faster-Whisper local ante cualquier eventualidad.
+        """
+        if not pcm_bytes:
+            return ""
+
+        if settings.stt_provider in ("hybrid", "groq"):
+            wav_bytes = self.pcm_to_wav_bytes(pcm_bytes, sample_rate=sample_rate)
+            text = self._transcribe_groq(wav_bytes)
+            if text is not None:
+                return text
+
+        return self._transcribe_local(pcm_bytes)
+
     @staticmethod
     def pcm_to_wav_bytes(pcm_bytes: bytes, sample_rate: int = 16000) -> bytes:
         """Empaqueta audio PCM 16-bit mono en un archivo WAV en memoria."""
@@ -67,4 +119,3 @@ class FasterWhisperSTT:
             wav_file.setframerate(sample_rate)
             wav_file.writeframes(pcm_bytes)
         return wav_io.getvalue()
-

@@ -1,6 +1,6 @@
 # Resumen de Evaluación Automatizada
 
-Fecha: 2026-10-25 13:52:35
+Fecha: 2026-11-02 22:34:56
 
 ## 1. Métricas Principales (Configuración A - Con Guardrails)
 
@@ -9,8 +9,8 @@ Fecha: 2026-10-25 13:52:35
 | **Total de Conversaciones** | 35 |
 | **Tasa de Éxito de Tarea** | **100.0%** (35/35) |
 | **Precisión de Herramientas** | **100.0%** (43/43) |
-| **Latencia p50** | 1.94 ms |
-| **Latencia p95** | 12.93 ms |
+| **Latencia p50** | 2.08 ms |
+| **Latencia p95** | 20.67 ms |
 | **Tasa de Error de Palabras (WER) STT** | 10.91% |
 | **Costo por Conversación** | **$0.00 USD** (Capa gratuita / Local) |
 

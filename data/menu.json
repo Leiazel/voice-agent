@@ -97,6 +97,54 @@
       "descripcion": "Helado artesanal de pistacho siciliano con trozos tostados.",
       "precio": 3900,
       "alergenos": ["lacteos", "frutos_secos"]
+    },
+    {
+      "id": "beb-1",
+      "nombre": "Chianti Classico DOCG",
+      "categoria": "bebidas",
+      "descripcion": "Vino tinto toscano tradicional con notas de frutos rojos y especias.",
+      "precio": 14500,
+      "alergenos": ["sulfitos"]
+    },
+    {
+      "id": "beb-2",
+      "nombre": "Malbec Reserva de Mendoza",
+      "categoria": "bebidas",
+      "descripcion": "Vino tinto argentino de gran cuerpo con crianza en roble.",
+      "precio": 13800,
+      "alergenos": ["sulfitos"]
+    },
+    {
+      "id": "beb-3",
+      "nombre": "Pinot Grigio delle Venezie",
+      "categoria": "bebidas",
+      "descripcion": "Vino blanco italiano fresco, floral y frutal.",
+      "precio": 12900,
+      "alergenos": ["sulfitos"]
+    },
+    {
+      "id": "beb-4",
+      "nombre": "Aperol Spritz",
+      "categoria": "bebidas",
+      "descripcion": "Aperitivo tradicional con prosecco italiano, Aperol y rodaja de naranja.",
+      "precio": 5500,
+      "alergenos": []
+    },
+    {
+      "id": "beb-5",
+      "nombre": "Limonada artesanal con menta y jengibre",
+      "categoria": "bebidas",
+      "descripcion": "Bebida natural refrescante elaborada con limones frescos del día.",
+      "precio": 2800,
+      "alergenos": []
+    },
+    {
+      "id": "beb-6",
+      "nombre": "Agua mineral con o sin gas",
+      "categoria": "bebidas",
+      "descripcion": "Agua mineral de manantial en botella de 500ml.",
+      "precio": 2200,
+      "alergenos": []
     }
   ]
 }

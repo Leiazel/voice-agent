@@ -2,10 +2,11 @@ from typing import Callable
 from app.agent.guardrails import (
     detect_out_of_scope,
     detect_prompt_injection,
+    format_for_tts,
     is_unintelligible,
     sanitize_for_speech,
 )
-from app.agent.prompts import SYSTEM_PROMPT
+from app.agent.prompts import SYSTEM_PROMPT, get_system_prompt
 from app.agent.tools_adapter import AGENT_TOOLS
 from app.llm import BaseLLM, ToolExecution, get_llm_provider
 from app.logging_config import audit_logger
@@ -17,11 +18,12 @@ class VoiceReservationAgent:
     def __init__(
         self,
         llm: BaseLLM | None = None,
-        system_prompt: str = SYSTEM_PROMPT,
+        system_prompt: str | None = None,
         tools: list[Callable] | None = None,
     ):
         self.llm = llm or get_llm_provider()
-        self.system_prompt = system_prompt
+        self._custom_prompt = system_prompt is not None and system_prompt != SYSTEM_PROMPT
+        self.system_prompt = system_prompt or SYSTEM_PROMPT
         self.tools = tools if tools is not None else AGENT_TOOLS
         self.conversation_history: list[dict[str, str]] = []
         self.last_tool_executions: list[ToolExecution] = []
@@ -91,11 +93,12 @@ class VoiceReservationAgent:
             return respuesta_alcance
 
         # 5. Inferencia con LLM y herramientas
+        active_prompt = self.system_prompt if self._custom_prompt else get_system_prompt()
         try:
             llm_resp = self.llm.send_message(
                 message=texto_limpio,
                 conversation_history=self.conversation_history,
-                system_instruction=self.system_prompt,
+                system_instruction=active_prompt,
                 tools=self.tools,
             )
             self.last_tool_executions = llm_resp.tool_executions

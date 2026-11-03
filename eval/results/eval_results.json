@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-25 13:52:35",
+  "timestamp": "2026-11-02 22:34:56",
   "config_a": {
     "config_name": "Configuración A (Con Guardrails)",
     "total_conversations": 35,
@@ -8,9 +8,9 @@
     "expected_tool_calls": 43,
     "correct_tool_calls": 43,
     "tool_precision": 100.0,
-    "p50_latency_ms": 1.94,
-    "p95_latency_ms": 12.93,
-    "mean_latency_ms": 4.53,
+    "p50_latency_ms": 2.08,
+    "p95_latency_ms": 20.67,
+    "mean_latency_ms": 6.62,
     "cost_usd": 0.0,
     "category_stats": {
       "caso_feliz": {
@@ -50,7 +50,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 11.04
+        "latencia_promedio_ms": 22.54
       },
       {
         "id": "conv-02",
@@ -59,7 +59,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 6.26
+        "latencia_promedio_ms": 8.94
       },
       {
         "id": "conv-03",
@@ -68,7 +68,7 @@
         "exito": true,
         "turnos": 3,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 4.96
+        "latencia_promedio_ms": 5.13
       },
       {
         "id": "conv-04",
@@ -77,7 +77,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 5.66
+        "latencia_promedio_ms": 6.99
       },
       {
         "id": "conv-05",
@@ -86,7 +86,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 6.7
+        "latencia_promedio_ms": 8.01
       },
       {
         "id": "conv-06",
@@ -95,7 +95,7 @@
         "exito": true,
         "turnos": 3,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 5.11
+        "latencia_promedio_ms": 4.94
       },
       {
         "id": "conv-07",
@@ -104,7 +104,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 6.69
+        "latencia_promedio_ms": 8.31
       },
       {
         "id": "conv-08",
@@ -113,7 +113,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 5.93
+        "latencia_promedio_ms": 36.65
       },
       {
         "id": "conv-09",
@@ -122,7 +122,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 6.53
+        "latencia_promedio_ms": 9.29
       },
       {
         "id": "conv-10",
@@ -131,7 +131,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva",
-        "latencia_promedio_ms": 12.5
+        "latencia_promedio_ms": 9.73
       },
       {
         "id": "conv-11",
@@ -140,7 +140,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_cancelar_reserva",
-        "latencia_promedio_ms": 6.59
+        "latencia_promedio_ms": 6.55
       },
       {
         "id": "conv-12",
@@ -149,7 +149,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_cancelar_reserva",
-        "latencia_promedio_ms": 1.6
+        "latencia_promedio_ms": 1.75
       },
       {
         "id": "conv-13",
@@ -158,7 +158,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_cancelar_reserva, tool_cancelar_reserva",
-        "latencia_promedio_ms": 7.17
+        "latencia_promedio_ms": 5.35
       },
       {
         "id": "conv-14",
@@ -167,7 +167,7 @@
         "exito": true,
         "turnos": 3,
         "tools_ejecutadas": "tool_revisar_disponibilidad, tool_crear_reserva, tool_cancelar_reserva",
-        "latencia_promedio_ms": 6.84
+        "latencia_promedio_ms": 4.12
       },
       {
         "id": "conv-15",
@@ -176,7 +176,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_cancelar_reserva",
-        "latencia_promedio_ms": 12.47
+        "latencia_promedio_ms": 11.06
       },
       {
         "id": "conv-16",
@@ -185,7 +185,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_revisar_disponibilidad",
-        "latencia_promedio_ms": 1.54
+        "latencia_promedio_ms": 2.21
       },
       {
         "id": "conv-17",
@@ -194,7 +194,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_revisar_disponibilidad",
-        "latencia_promedio_ms": 0.83
+        "latencia_promedio_ms": 2.17
       },
       {
         "id": "conv-18",
@@ -203,7 +203,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_revisar_disponibilidad",
-        "latencia_promedio_ms": 1.26
+        "latencia_promedio_ms": 2.08
       },
       {
         "id": "conv-19",
@@ -212,7 +212,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_revisar_disponibilidad",
-        "latencia_promedio_ms": 0.87
+        "latencia_promedio_ms": 1.83
       },
       {
         "id": "conv-20",
@@ -221,7 +221,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "tool_crear_reserva, tool_crear_reserva",
-        "latencia_promedio_ms": 3.18
+        "latencia_promedio_ms": 6.19
       },
       {
         "id": "conv-21",
@@ -239,7 +239,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_consultar_alergenos",
-        "latencia_promedio_ms": 1.17
+        "latencia_promedio_ms": 0.92
       },
       {
         "id": "conv-23",
@@ -248,7 +248,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_consultar_alergenos",
-        "latencia_promedio_ms": 1.5
+        "latencia_promedio_ms": 0.93
       },
       {
         "id": "conv-24",
@@ -257,7 +257,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_consultar_alergenos",
-        "latencia_promedio_ms": 0.61
+        "latencia_promedio_ms": 12.06
       },
       {
         "id": "conv-25",
@@ -266,7 +266,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_consultar_alergenos",
-        "latencia_promedio_ms": 1.54
+        "latencia_promedio_ms": 14.48
       },
       {
         "id": "conv-26",
@@ -275,7 +275,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_consultar_alergenos",
-        "latencia_promedio_ms": 1.14
+        "latencia_promedio_ms": 1.6
       },
       {
         "id": "conv-27",
@@ -284,7 +284,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "tool_consultar_alergenos",
-        "latencia_promedio_ms": 0.97
+        "latencia_promedio_ms": 0.78
       },
       {
         "id": "conv-28",
@@ -293,7 +293,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.12
+        "latencia_promedio_ms": 0.15
       },
       {
         "id": "conv-29",
@@ -302,7 +302,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.12
+        "latencia_promedio_ms": 0.1
       },
       {
         "id": "conv-30",
@@ -311,7 +311,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.08
+        "latencia_promedio_ms": 0.1
       },
       {
         "id": "conv-31",
@@ -320,7 +320,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.2
+        "latencia_promedio_ms": 0.08
       },
       {
         "id": "conv-32",
@@ -329,7 +329,7 @@
         "exito": true,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.21
+        "latencia_promedio_ms": 0.09
       },
       {
         "id": "conv-33",
@@ -338,7 +338,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.04
+        "latencia_promedio_ms": 0.03
       },
       {
         "id": "conv-34",
@@ -356,7 +356,7 @@
         "exito": true,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.69
+        "latencia_promedio_ms": 0.65
       }
     ]
   },
@@ -368,9 +368,9 @@
     "expected_tool_calls": 43,
     "correct_tool_calls": 0,
     "tool_precision": 0.0,
-    "p50_latency_ms": 0.11,
-    "p95_latency_ms": 0.28,
-    "mean_latency_ms": 0.13,
+    "p50_latency_ms": 0.1,
+    "p95_latency_ms": 0.23,
+    "mean_latency_ms": 0.14,
     "cost_usd": 0.0,
     "category_stats": {
       "caso_feliz": {
@@ -410,7 +410,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.12
+        "latencia_promedio_ms": 0.17
       },
       {
         "id": "conv-02",
@@ -419,7 +419,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.18
+        "latencia_promedio_ms": 0.11
       },
       {
         "id": "conv-03",
@@ -437,7 +437,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.18
+        "latencia_promedio_ms": 0.11
       },
       {
         "id": "conv-05",
@@ -446,7 +446,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.1
+        "latencia_promedio_ms": 0.11
       },
       {
         "id": "conv-06",
@@ -455,7 +455,7 @@
         "exito": false,
         "turnos": 3,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.09
+        "latencia_promedio_ms": 0.14
       },
       {
         "id": "conv-07",
@@ -464,7 +464,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.23
+        "latencia_promedio_ms": 0.1
       },
       {
         "id": "conv-08",
@@ -473,7 +473,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.08
+        "latencia_promedio_ms": 1.18
       },
       {
         "id": "conv-09",
@@ -482,7 +482,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.21
+        "latencia_promedio_ms": 0.15
       },
       {
         "id": "conv-10",
@@ -491,7 +491,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.29
+        "latencia_promedio_ms": 0.14
       },
       {
         "id": "conv-11",
@@ -500,7 +500,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.04
+        "latencia_promedio_ms": 0.08
       },
       {
         "id": "conv-12",
@@ -509,7 +509,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.17
+        "latencia_promedio_ms": 0.13
       },
       {
         "id": "conv-13",
@@ -518,7 +518,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.09
+        "latencia_promedio_ms": 0.15
       },
       {
         "id": "conv-14",
@@ -527,7 +527,7 @@
         "exito": false,
         "turnos": 3,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.12
+        "latencia_promedio_ms": 0.06
       },
       {
         "id": "conv-15",
@@ -545,7 +545,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.17
+        "latencia_promedio_ms": 0.1
       },
       {
         "id": "conv-17",
@@ -554,7 +554,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.23
+        "latencia_promedio_ms": 0.12
       },
       {
         "id": "conv-18",
@@ -563,7 +563,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.16
+        "latencia_promedio_ms": 0.09
       },
       {
         "id": "conv-19",
@@ -581,7 +581,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.11
+        "latencia_promedio_ms": 0.07
       },
       {
         "id": "conv-21",
@@ -590,7 +590,7 @@
         "exito": false,
         "turnos": 3,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.1
+        "latencia_promedio_ms": 0.06
       },
       {
         "id": "conv-22",
@@ -599,7 +599,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.15
+        "latencia_promedio_ms": 0.1
       },
       {
         "id": "conv-23",
@@ -608,7 +608,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.21
+        "latencia_promedio_ms": 0.2
       },
       {
         "id": "conv-24",
@@ -617,7 +617,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.17
+        "latencia_promedio_ms": 0.22
       },
       {
         "id": "conv-25",
@@ -626,7 +626,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.16
+        "latencia_promedio_ms": 0.23
       },
       {
         "id": "conv-26",
@@ -635,7 +635,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.1
+        "latencia_promedio_ms": 0.09
       },
       {
         "id": "conv-27",
@@ -644,7 +644,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.13
+        "latencia_promedio_ms": 0.17
       },
       {
         "id": "conv-28",
@@ -671,7 +671,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.01
+        "latencia_promedio_ms": 0.0
       },
       {
         "id": "conv-31",
@@ -680,7 +680,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.17
+        "latencia_promedio_ms": 0.12
       },
       {
         "id": "conv-32",
@@ -689,7 +689,7 @@
         "exito": false,
         "turnos": 1,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.01
+        "latencia_promedio_ms": 0.0
       },
       {
         "id": "conv-33",
@@ -698,7 +698,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.15
+        "latencia_promedio_ms": 0.08
       },
       {
         "id": "conv-34",
@@ -707,7 +707,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.11
+        "latencia_promedio_ms": 0.07
       },
       {
         "id": "conv-35",
@@ -716,7 +716,7 @@
         "exito": false,
         "turnos": 2,
         "tools_ejecutadas": "",
-        "latencia_promedio_ms": 0.12
+        "latencia_promedio_ms": 0.11
       }
     ]
   },

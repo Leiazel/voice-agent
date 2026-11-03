@@ -4,6 +4,7 @@ from typing import Any
 from app.tools import (
     cancelar_reserva,
     consultar_alergenos,
+    consultar_menu,
     crear_reserva,
     revisar_disponibilidad,
 )
@@ -56,9 +57,21 @@ def tool_consultar_alergenos(nombre_plato: str, alergeno: str = "") -> dict[str,
     return res.model_dump()
 
 
+def tool_consultar_menu(categoria: str = "") -> dict[str, Any]:
+    """Consulta los platos, especialidades y bebidas de la carta de Trattoria Bella Vista.
+
+    Args:
+        categoria: Categoría opcional a filtrar ('entradas', 'principales', 'postres', 'bebidas').
+    """
+    cat = categoria.strip() if categoria else None
+    res = consultar_menu(categoria=cat)
+    return res.model_dump()
+
+
 AGENT_TOOLS = [
     tool_revisar_disponibilidad,
     tool_crear_reserva,
     tool_cancelar_reserva,
     tool_consultar_alergenos,
+    tool_consultar_menu,
 ]

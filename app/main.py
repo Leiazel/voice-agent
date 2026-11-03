@@ -17,11 +17,17 @@ from app.voice.pipeline import VoiceSession
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Ciclo de vida de la aplicación: pre-calentamiento de modelos en memoria."""
-    audit_logger.info("Iniciando servidor y precargando modelo Whisper STT...")
+    audit_logger.info("Iniciando servidor y precargando modelo Whisper STT y Piper TTS...")
     try:
         FasterWhisperSTT().get_model()
     except Exception as e:
         audit_logger.warning(f"No se pudo precargar Whisper STT: {e}")
+
+    try:
+        from app.voice.tts import LocalTTSService
+        LocalTTSService()._get_piper()
+    except Exception as e:
+        audit_logger.warning(f"No se pudo precargar Piper TTS: {e}")
     yield
 
 
@@ -78,6 +84,23 @@ def favicon() -> Response:
     if icon_path.exists():
         return Response(content=icon_path.read_bytes(), media_type="image/svg+xml")
     return Response(status_code=204)
+
+
+@app.get("/api/reservas", tags=["Reservas"])
+def get_reservas_activas() -> list[dict[str, Any]]:
+    """Retorna las reservas activas registradas para el panel en tiempo real de la UI."""
+    from app.tools.db import get_db_connection
+    with get_db_connection(settings.database_path) as conn:
+        cursor = conn.execute(
+            """
+            SELECT id, nombre, fecha, hora, personas, mesa_id, estado, created_at
+            FROM reservas
+            WHERE estado = 'activa'
+            ORDER BY fecha DESC, hora DESC
+            LIMIT 20;
+            """
+        )
+        return [dict(row) for row in cursor.fetchall()]
 
 
 @app.websocket("/ws/voice")
