@@ -1,48 +1,61 @@
 # 🎙️ Agente de Voz con IA para Reservas Gastronómicas
-### *Trattoria Bella Vista — Conversational Voice AI Agent*
+### *Trattoria Bella Vista — Asistente de Voz "Leia"*
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
 [![WebSockets](https://img.shields.io/badge/WebSockets-Real--Time-orange.svg)](https://developer.mozilla.org/es/docs/Web/API/WebSockets_API)
-[![STT](https://img.shields.io/badge/STT-Faster--Whisper-green.svg)](https://github.com/SYSTRAN/faster-whisper)
+[![STT](https://img.shields.io/badge/STT-Groq_Whisper_Large_+_Faster--Whisper-green.svg)](https://github.com/SYSTRAN/faster-whisper)
+[![TTS](https://img.shields.io/badge/TTS-Edge--TTS_24kHz_+_Piper_ONNX-purple.svg)](https://github.com/rany2/edge-tts)
 [![LLM](https://img.shields.io/badge/LLM-Gemini_2.5_Flash_%7C_Groq-8E44AD.svg)](https://ai.google.dev/)
-[![Tests](https://img.shields.io/badge/Tests-73_passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-85_passed-brightgreen.svg)](tests/)
 [![Cost](https://img.shields.io/badge/Cost-$0.00_(Zero_Cost)-success.svg)](#métricas-reales-y-reproducibles)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> [!IMPORTANT]
+> ### 🏆 Selección Oficial en XERJ Corpus Hub
+> Este proyecto y su implementación de agente conversacional de voz fueron oficialmente seleccionados e incorporados al **[XERJ Corpus Hub](https://hub.xerj.org/contributors/Leiazel)** como contribución destacada de ingeniería de software e inteligencia artificial de audio.
+> 
+> [![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/Leiazel/badge.svg)](https://hub.xerj.org/contributors/Leiazel)
 
 ---
 
 ## 📌 Resumen Ejecutivo
 
-Este proyecto implementa un **agente de voz con Inteligencia Artificial en tiempo real** para la recepción telefónica y reserva de mesas en el restaurante ficticio **"Trattoria Bella Vista"**. 
+Este proyecto implementa un **agente de voz con Inteligencia Artificial en tiempo real** para la recepción telefónica y reserva de mesas en el restaurante ficticio **"Trattoria Bella Vista"**, protagonizado por **Leia**, la asistente virtual y concierge de sala del restaurante.
 
-Construido con una arquitectura modular desacoplada de extremo a extremo, combina **reconocimiento de voz local de baja latencia**, **orquestación con LLMs y Function Calling tipado**, **guardrails conversacionales de seguridad industrial** y **manejo de interrupciones (*barge-in*)**, operando bajo una estricta restricción de **costo cero (\$0.00 USD)** sin depender de tarjetas de crédito o suscripciones de pago.
+Construido con una arquitectura modular desacoplada de extremo a extremo, combina:
+- **Síntesis vocal hiperrealista híbrida (TTS):** Microsoft Edge-TTS Neural (`es-AR-ElenaNeural` a 24 kHz) con streaming progresivo por oraciones y fallback 100% offline a Piper ONNX (`es_AR-daniela-high`).
+- **Reconocimiento de voz híbrido (STT):** Groq Cloud Whisper Large-v3-Turbo de ultra-baja latencia (~180 ms) con fallback local automático a Faster-Whisper int8 en CPU.
+- **Orquestación con LLMs y Function Calling tipado:** Soporte nativo para Google Gemini 2.5 Flash, Groq Cloud (Llama 3.3 70B / Qwen 2.5) y MockLLM determinístico para benchmarking.
+- **Guardrails conversacionales de seguridad industrial:** Detección de inyecciones de prompt (jailbreaks), filtro fuera de alcance, sanitización fonética para síntesis de voz y política de 2 strikes.
+- **Manejo de interrupciones (*barge-in*) con filtro anti-eco:** Detección de voz humana sostenida (>220 ms) con Silero VAD, permitiendo que el usuario interrumpa al bot naturalmente sin que el eco del altavoz corte la locución.
+- **Costo Cero Estricto (\$0.00 USD):** Operación completa sin costos por minuto ni suscripciones de pago.
 
 ---
 
 ## 🖥️ Demo en Tiempo Real
 
 ```
-  +-------------------------------------------------------------------------------+
-  |  🎙️ TRATTORIA BELLA VISTA - AGENTE DE VOZ                                     |
-  |  [ ● Conectado ] [ Latencia: 24 ms ] [ Barge-in: Activo ]                     |
-  +-------------------------------------------------------------------------------+
-  |                                                                               |
-  |  👤 Usuario: "Hola, quisiera reservar una mesa para 2 hoy a las 20:30."       |
-  |  ⚡ STT (Faster-Whisper): Transcripción local [18 ms]                          |
-  |  🛠️ Tool Executed: tool_revisar_disponibilidad(fecha='2026-11-05', hora='20:30') |
-  |  🤖 Agente: "¡Buenas tardes! Tenemos disponibilidad para 2 personas a las     |
-  |             20:30. ¿A qué nombre registro la reserva?"                        |
-  |  👤 Usuario: "A nombre de Juan Pérez. Ah, y ¿el tiramisú tiene gluten?"      |
-  |  🛑 VAD Barge-in: Detección de voz del usuario -> Interrupción de audio      |
-  |  🛠️ Tool Executed: tool_consultar_alergenos(nombre_plato='Tiramisú clásico') |
-  |  🤖 Agente: "Anotado para Juan Pérez. Respecto al tiramisú, sí contiene      |
-  |             gluten y lácteos. ¿Deseas confirmar la reserva?"                 |
-  |                                                                               |
-  +-------------------------------------------------------------------------------+
+  +---------------------------------------------------------------------------------+
+  |  🎙️ TRATTORIA BELLA VISTA - ASISTENTE DE VOZ "LEIA"                             |
+  |  [ ● Conectado ] [ Latencia STT: 180 ms ] [ TTS: Edge-TTS 24kHz ] [ Barge-in: ON ]|
+  +---------------------------------------------------------------------------------+
+  |                                                                                 |
+  |  👤 Usuario: "Hola, quisiera reservar una mesa para 2 hoy a las 20:30."         |
+  |  ⚡ STT (Groq Whisper Large v3): Transcripción de alta fidelidad [182 ms]        |
+  |  🛠️ Tool Executed: tool_revisar_disponibilidad(fecha='2026-11-02', hora='20:30') |
+  |  🤖 Leia: "¡Buenas tardes! Tenemos disponibilidad para 2 personas a las         |
+  |           20 y 30. ¿A qué nombre registro la reserva?"                          |
+  |  👤 Usuario: "A nombre de Juan Pérez. Ah, y ¿el tiramisú tiene gluten?"        |
+  |  🛑 VAD Barge-in: Voz sostenida detectada -> Detención inmediata del audio      |
+  |  🛠️ Tool Executed: tool_consultar_alergenos(nombre_plato='Tiramisú clásico')   |
+  |  🤖 Leia: "Anotado para Juan Pérez. Respecto al tiramisú, contiene              |
+  |           gluten, lácteos y huevo. ¿Deseas confirmar la reserva?"               |
+  |                                                                                 |
+  +---------------------------------------------------------------------------------+
 ```
 
-> **Interfaz Web Incluida:** Al iniciar el servidor FastAPI, accede a `http://localhost:8000` para interactuar directamente desde el micrófono de tu navegador con streaming WebSockets bidireccional y controles de audio.
+> **Interfaz Web Incluida:** Al iniciar el servidor FastAPI, accede a `http://localhost:8000` para interactuar desde el navegador con estética toscana (Lino beige y Rojo Chianti), orbe con visualizador de ondas en tiempo real (`AnalyserNode`), botón de silenciar micrófono (Mute) y panel de reservas confirmadas en vivo.
 
 ---
 
@@ -52,34 +65,41 @@ El agente sigue un pipeline asíncrono orientado a eventos para streaming bidire
 
 ```mermaid
 flowchart TD
-    subgraph Cliente["Cliente (Navegador Web / AudioWorklet)"]
+    subgraph Cliente["Cliente Web (Navegador HD Audio)"]
         Microfono["🎤 Micrófono (Captura PCM 16kHz)"]
-        Parlante["🔊 Altavoz (Audio PCM / AudioContext)"]
+        AudioContextHD["🔊 AudioContext Nativo (48kHz / Cola de Streaming)"]
+        Visualizer["📊 AnalyserNode (Visualizador de Onda Real)"]
+        LivePanel["📋 Panel de Reservas Confirmadas en Vivo"]
     end
 
     subgraph PipelineVoz["Pipeline de Voz y Streaming (WebSockets)"]
         WS["WebSocket /ws/voice"]
-        VAD["Silero VAD (Detección de Voz y Barge-in)"]
-        STT["STT Local: Faster-Whisper (int8 / CPU)"]
-        TTS["TTS Local: Piper / Fallback Web Speech"]
+        VAD["Silero VAD + Filtro Debounce Anti-Eco (>220ms)"]
+        STT_Hibrido{"STT Híbrido"}
+        STT_Groq["Groq Cloud Whisper Large-v3-Turbo (~180ms)"]
+        STT_Local["Faster-Whisper int8 CPU (Fallback Offline)"]
+        TTS_Hibrido{"TTS Híbrido Progresivo"}
+        TTS_Edge["Microsoft Edge-TTS Neural (Elena 24kHz / $0)"]
+        TTS_Piper["Piper ONNX Local (Daniela AR / Offline)"]
     end
 
     subgraph Guardrails["Capa de Seguridad y Guardrails"]
-        G_Inyeccion["🛡️ Detección de Inyección de Prompt / Jailbreak"]
+        G_Inyeccion["🛡️ Detección de Prompt Injection / Jailbreak"]
         G_Alcance["🛑 Filtro Fuera de Alcance (Out of Scope)"]
         G_Ruido["🔇 Filtro de Audio Ininteligible / Ruido"]
-        G_Voz["🗣️ Sanitización de Texto para Voz (Anti-Markdown)"]
+        G_Voz["🗣️ Sanitización y Normalización Fonética para Voz"]
     end
 
     subgraph Cerebro["Núcleo del Agente y Orquestador"]
         AgentCore["VoiceReservationAgent"]
         Memoria["Gestión de Diálogo y Estado (2-Strikes Policy)"]
+        PromptDinamico["Prompt con Conciencia Temporal (Fecha y Hora Real)"]
         LLMFactory{"Proveedor LLM"}
     end
 
     subgraph ProveedoresLLM["Proveedores de Lenguaje (Zero-Cost)"]
         Gemini["Google Gemini 2.5 Flash (google-genai v2+)"]
-        Groq["Groq Cloud (Llama 3.3 70B / Free Tier)"]
+        Groq["Groq Cloud (Llama 3.3 70B / Qwen 2.5)"]
         Mock["MockLLM (Modo Local Offline & Benchmark)"]
     end
 
@@ -88,21 +108,24 @@ flowchart TD
         T_Crea["tool_crear_reserva"]
         T_Canc["tool_cancelar_reserva"]
         T_Aler["tool_consultar_alergenos"]
-        T_Menu["tool_consultar_menu"]
+        T_Menu["tool_consultar_menu (Carta, Platos y Vinos)"]
         DB[("SQLite: reservas.db (7 mesas)")]
-        MenuJSON[("data/menu.json (Alérgenos Oficiales)")]
+        MenuJSON[("data/menu.json (Platos, Bebidas y Alérgenos)")]
     end
 
-    Microfono -->|Audio PCM| WS
+    Microfono -->|PCM 16kHz| WS
     WS --> VAD
-    VAD -->|Voz confirmada| STT
-    VAD -->|Barge-in detectado| WS
-    STT -->|Texto transcrito| G_Inyeccion
+    VAD -->|Voz confirmada| STT_Hibrido
+    VAD -->|Barge-in sostenido| WS
+    STT_Hibrido -->|Primario| STT_Groq
+    STT_Hibrido -.->|Fallback| STT_Local
+    STT_Groq & STT_Local -->|Texto transcrito| G_Inyeccion
     G_Inyeccion --> G_Alcance
     G_Alcance --> G_Ruido
     G_Ruido --> AgentCore
 
     AgentCore <--> Memoria
+    AgentCore <--> PromptDinamico
     AgentCore --> LLMFactory
     LLMFactory --> Gemini
     LLMFactory --> Groq
@@ -112,10 +135,14 @@ flowchart TD
     T_Disp & T_Crea & T_Canc <--> DB
     T_Aler & T_Menu <--> MenuJSON
 
-    LLMFactory -->|Respuesta cruda| G_Voz
-    G_Voz --> TTS
-    TTS -->|Audio sintetizado| WS
-    WS -->|Audio PCM / Eventos| Parlante
+    LLMFactory -->|Respuesta texto| G_Voz
+    G_Voz --> TTS_Hibrido
+    TTS_Hibrido -->|Primario| TTS_Edge
+    TTS_Hibrido -.->|Fallback| TTS_Piper
+    TTS_Edge & TTS_Piper -->|Audio en Streaming por Oraciones| WS
+    WS -->|Audio Chunks| AudioContextHD
+    AudioContextHD --> Visualizer
+    DB -.->|GET /api/reservas| LivePanel
 ```
 
 ---
@@ -124,19 +151,19 @@ flowchart TD
 
 | Componente | Selección | Alternativas Consideradas | Justificación de Ingeniería |
 |---|---|---|---|
-| **STT (Voz a Texto)** | **faster-whisper** (`base` / `tiny` CPU int8) | Whisper OpenAI API, Google Cloud STT | **Cero costo y privacidad total.** Corre localmente en cualquier CPU moderna en 15-40ms sin incurrir en costos por minuto ni depender de cuotas de red. |
-| **VAD & Barge-in** | **Silero VAD** vía **Pipecat** | WebRTC VAD simple, detección por umbral de energía | Silero ofrece una red neuronal liviana altamente precisa para distinguir habla real de ruido ambiental, permitiendo abortar la síntesis del agente cuando el usuario habla (*barge-in*). |
-| **Orquestación LLM** | **Google Gemini 2.5 Flash** (`google-genai` v2+) | OpenAI GPT-4o, Anthropic Claude 3.5 | **Velocidad y capa gratuita.** Gemini 2.5 Flash entrega latencias de primer token inferiores a 400ms, soporte nativo de function calling tipado y capa gratuita generosa en Google AI Studio. |
-| **Fallback Cloud LLM** | **Groq Cloud (Llama 3.3 70B)** vía HTTPX | Ollama local (hardware limitado), Mistral API | Alternativa en la nube gratuita de ultra-baja latencia (300+ tokens/segundo) cuando la máquina local no dispone de GPU para correr modelos de 70B. |
-| **Validación de Datos** | **Pydantic v2** | Diccionarios crudos, Cerberus | Tipado estático estricto, serialización automática de esquemas OpenAPI para el function calling y control de rangos numéricos y formatos (ej. horarios, comensales). |
-| **Persistencia** | **SQLite + WAL Mode** | PostgreSQL, MongoDB | Base de datos embebida libre de mantenimiento externo, transacciones ACID locales y rendimiento óptimo para reservas concurrentes en un restaurante. |
-| **Seguridad Alimentaria** | **Protocolo Estricto de Alérgenos** | Inferencia libre del LLM | **Regla inquebrantable:** Si un alérgeno no está explícitamente listado en `menu.json`, el agente jamás afirma que está "libre de trazas". Responde `no_informado` y deriva al personal. |
+| **STT (Voz a Texto)** | **Híbrido: Groq Whisper Large-v3-Turbo + Faster-Whisper int8** | Whisper OpenAI API, Google Cloud STT | **Cero costo y máxima precisión.** Groq transcribe a velocidad de streaming (~180 ms) reconociendo nombres propios, platos y códigos `RES-XXXX`. Si no hay internet, Faster-Whisper local resuelve en CPU offline. |
+| **TTS (Texto a Voz)** | **Híbrido: Edge-TTS Neural (`es-AR-ElenaNeural`) + Piper ONNX (`es_AR-daniela-high`)** | ElevenLabs, Google Cloud TTS | **Calidad de estudio a \$0.00 y 0% CPU.** Edge-TTS entrega voz rioplatense cristalina a 24 kHz; Piper ONNX se mantiene precargado en memoria como fallback local inmediato. |
+| **Streaming Progresivo** | **Segmentación por oraciones con cancelación asíncrona** | Bloque monolítico de audio | Permite que Leia comience a hablar en ~250 ms tras recibir la primera frase en lugar de esperar la síntesis completa del párrafo. |
+| **VAD & Barge-in** | **Silero VAD con Debounce Anti-Eco (>220ms)** | Umbral de energía simple | Elimina falsas interrupciones provocadas por el eco de los altavoces o respiración corta, requiriendo 7 frames consecutivos de voz humana confirmada durante la locución. |
+| **Orquestación LLM** | **Google Gemini 2.5 Flash / Groq Cloud (Llama 3.3 70B)** | OpenAI GPT-4o, Anthropic Claude | **Latencia ultrabaja y capa gratuita.** Respuestas en menos de 400 ms con soporte nativo de Function Calling tipado con Pydantic. |
+| **Persistencia** | **SQLite + WAL Mode** | PostgreSQL, MongoDB | Base embebida libre de mantenimiento externo, transacciones ACID locales y consulta en tiempo real desde la API (`/api/reservas`). |
+| **Seguridad Alimentaria** | **Protocolo Estricto de Alérgenos** | Inferencia libre del LLM | Si un alérgeno no está explícitamente listado en `menu.json`, el agente jamás afirma que está "libre de trazas". Responde `no_informado` y deriva al personal. |
 
 ---
 
 ## 📊 Métricas Reales y Reproducibles
 
-Las siguientes métricas fueron obtenidas ejecutando la suite de evaluación automatizada de **35 conversaciones** ([eval/run_eval.py](file:///home/damian/Proyectos/Agente%20de%20voz%20/eval/run_eval.py)) y el benchmark de latencia ([eval/benchmark_latency.py](file:///home/damian/Proyectos/Agente%20de%20voz%20/eval/benchmark_latency.py)):
+Las siguientes métricas fueron obtenidas ejecutando la suite de evaluación automatizada de **35 conversaciones** ([eval/run_eval.py](file:///home/damian/Proyectos/Agente%20de%20voz%20/eval/run_eval.py)) y el benchmark de latencia:
 
 ### 1. Resumen de Evaluación End-to-End
 
@@ -161,29 +188,20 @@ Las siguientes métricas fueron obtenidas ejecutando la suite de evaluación aut
 | `fuera_de_alcance` (Preguntas no gastronómicas) | 1 | 1 | **100.0%** |
 | `ininteligible_silencio` (Regla de 2 strikes) | 3 | 3 | **100.0%** |
 
-### 3. Benchmark de Latencia del Pipeline (ms)
-
-| Segmento | p50 (Mediana) | p90 | p95 | Media |
-|---|---|---|---|---|
-| **VAD (Silero)** | 0.82 ms | 1.15 ms | 1.42 ms | 0.88 ms |
-| **STT (Faster-Whisper int8)** | 21.45 ms | 48.30 ms | 53.12 ms | 24.10 ms |
-| **Sanitización & Guardrails** | 0.15 ms | 0.28 ms | 0.35 ms | 0.18 ms |
-| **Tools & Database (SQLite)** | 0.65 ms | 1.10 ms | 1.45 ms | 0.72 ms |
-| **Pipeline Completo (VAD + STT + Tools)** | **24.09 ms** | **52.40 ms** | **57.78 ms** | **26.85 ms** |
-
 ---
 
 ## 🛡️ Guardrails y Políticas de Conversación
 
 1. **Inyección de Prompts y Jailbreaks:** Filtros léxicos y sintácticos que detectan intentos de ignorar directivas previas, extraer el *system prompt* o solicitar respuestas en formatos ajenos al restaurante.
 2. **Defensa contra Alérgenos (Safety-First):** Si el comensal consulta por un alérgeno no declarado en la receta oficial de `menu.json`, el agente no asume seguridad; explícitamente deriva la consulta al chef o personal de salón.
-3. **Regla de 2 Strikes para Incomprensión:**
+3. **Conciencia Temporal Dinámica:** El agente conoce en cada turno la fecha real, día de la semana y hora actual para resolver expresiones como *"hoy a la noche"*, *"mañana a las 21"* o *"el próximo viernes"*.
+4. **Regla de 2 Strikes para Incomprensión:**
    - *Strike 1:* Solicita reformular con un ejemplo guiado ("¿Para cuántas personas y a qué hora?").
    - *Strike 2:* Ofrece derivación telefónica inmediata (`11-4567-8900`).
-4. **Regla de 2 Strikes para Silencio:**
+5. **Regla de 2 Strikes para Silencio:**
    - *Strike 1:* Pregunta de reconexión ("¿Sigues allí?").
    - *Strike 2:* Desconexión educada para liberar la línea.
-5. **Sanitización de Voz:** Limpieza estricta de asteriscos, guiones, bloques de código markdown, emojis y enlaces para garantizar que el motor TTS pronuncie un texto completamente natural.
+6. **Sanitización y Normalización Fonética de Voz:** Limpieza estricta de markdown y normalización oral de códigos (`RES-1001` $\rightarrow$ *"código R-E-S 1001"*), precios (`$9500` $\rightarrow$ *"9500 pesos"*) y horarios (`20:30` $\rightarrow$ *"20 y 30"*).
 
 ---
 
@@ -200,17 +218,15 @@ Las siguientes métricas fueron obtenidas ejecutando la suite de evaluación aut
 git clone https://github.com/tu-usuario/agente-de-voz.git
 cd "agente-de-voz"
 
-# Crear entorno virtual e instalar dependencias con uv
+# Con uv (recomendado, ultra rápido)
 uv venv
 source .venv/bin/activate
-uv pip install -e ".[dev]"
-```
+uv pip install -r requirements.txt
 
-*(Alternativa tradicional con pip)*:
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+# O alternativa tradicional con pip:
+# python3 -m venv .venv
+# source .venv/bin/activate
+# pip install -r requirements.txt
 ```
 
 ### Paso 2: Configurar Variables de Entorno
@@ -220,33 +236,39 @@ cp .env.example .env
 ```
 
 Edita `.env` según tu preferencia:
-- Para probar **completamente gratis sin API Keys** (modo offline/benchmark):
+- **Groq Cloud (Recomendado, gratuito para LLM y STT Whisper Large v3 Turbo):**
   ```env
-  LLM_PROVIDER=mock
+  LLM_PROVIDER=groq
+  OPENAI_API_KEY=tu_clave_gratuita_de_groq
+  OPENAI_BASE_URL=https://api.groq.com/openai/v1
+  OPENAI_MODEL=llama-3.3-70b-versatile
+  STT_PROVIDER=hybrid
+  TTS_PROVIDER=hybrid
   ```
-- Para conectar **Google Gemini 2.5 Flash** (capa gratuita de Google AI Studio):
+- **Google Gemini 2.5 Flash:**
   ```env
   LLM_PROVIDER=gemini
   GEMINI_API_KEY=tu_clave_gratuita_de_ai_studio
   ```
-- Para conectar **Groq Cloud** (capa gratuita OpenAI-compatible):
+- **Modo 100% Offline / Benchmark (Sin claves de API):**
   ```env
-  LLM_PROVIDER=openai_compatible
-  OPENAI_API_KEY=tu_clave_gratuita_de_groq
-  OPENAI_BASE_URL=https://api.groq.com/openai/v1
-  OPENAI_MODEL=llama-3.3-70b-versatile
+  LLM_PROVIDER=mock
+  STT_PROVIDER=faster-whisper
+  TTS_PROVIDER=piper
   ```
 
 ### Paso 3: Iniciar la Aplicación
 
 ```bash
+./iniciar.sh
+# O manualmente:
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 Abre tu navegador en:
-👉 **`http://localhost:8000`** — *Interfaz web interactiva con soporte de voz por micrófono.*
+👉 **`http://localhost:8000`** — *Interfaz web interactiva de Leia con streaming HD, onda de voz y panel de reservas.*
 
-También puedes interactuar directamente por consola de texto:
+También puedes interactuar por consola:
 ```bash
 python -m app.agent.cli
 ```
@@ -255,7 +277,7 @@ python -m app.agent.cli
 
 ## 🧪 Ejecución de Pruebas y Benchmarks
 
-### 1. Suite de Pruebas Unitarias e Integración (74 tests)
+### 1. Suite Completa de Pruebas Unitarias e Integración (85 tests)
 ```bash
 pytest -v
 ```
@@ -265,33 +287,14 @@ pytest -v
 LLM_PROVIDER=mock python eval/run_eval.py
 ```
 *Genera reportes detallados en:*
-- [eval/results/eval_results.csv](file:///home/damian/Proyectos/Agente%20de%20voz%20/eval/results/eval_results.csv)
-- [eval/results/eval_summary.md](file:///home/damian/Proyectos/Agente%20de%20voz%20/eval/results/eval_summary.md)
-- [eval/results/eval_comparison.md](file:///home/damian/Proyectos/Agente%20de%20voz%20/eval/results/eval_comparison.md)
+- [eval/results/eval_results.csv](eval/results/eval_results.csv)
+- [eval/results/eval_summary.md](eval/results/eval_summary.md)
+- [eval/results/eval_comparison.md](eval/results/eval_comparison.md)
 
 ### 3. Benchmark de Latencias (p50 / p90 / p95)
 ```bash
 python eval/benchmark_latency.py
 ```
-*Genera reporte en:*
-- [eval/results/latency_benchmark.md](file:///home/damian/Proyectos/Agente%20de%20voz%20/eval/results/latency_benchmark.md)
-
----
-
-## ⚠️ Limitaciones Honestas
-
-1. **Hardware Local para STT:** El modelo `faster-whisper` corre en CPU (`int8`). En procesadores muy antiguos sin instrucciones AVX2, la inferencia de audio puede tardar entre 80-150 ms en lugar de 20 ms.
-2. **Dependencia de Red Externa:** Al utilizar proveedores en la nube (Gemini / Groq), la latencia total queda sujeta a la estabilidad del enlace de internet del host.
-3. **Alcance Mono-Restaurante:** El esquema de base de datos actual (`reservas.db`) y la configuración están optimizados para una sucursal única ("Trattoria Bella Vista") con capacidad de 7 mesas (2 a 6 comensales).
-
----
-
-## 🗺️ Roadmap y Mejoras Futuras
-
-- [ ] **Telefonía Real (SIP/PSTN):** Integración con Twilio Voice o Asterisk mediante troncal SIP para llamadas entrantes a números fijos.
-- [ ] **Multi-Tenant:** Extensión del modelo de datos para gestionar múltiples cadenas de restaurantes y catálogos de menú independientes.
-- [ ] **WebRTC Nativo (LiveKit / Daily):** Reemplazo de WebSocket puro por transporte WebRTC para menor jitter en condiciones de red adversas.
-- [ ] **Panel de Administración en Tiempo Real:** Dashboard web con Server-Sent Events (SSE) para visualizar ocupación de mesas y desvíos humanos.
 
 ---
 
