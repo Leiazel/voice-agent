@@ -2,7 +2,13 @@ import json
 import unicodedata
 from pathlib import Path
 from app.config import settings
-from app.tools.models import ConsultarAlergenosInput, ConsultarAlergenosOutput
+from app.tools.models import (
+    ConsultarAlergenosInput,
+    ConsultarAlergenosOutput,
+    ConsultarMenuInput,
+    ConsultarMenuOutput,
+    PlatoItem,
+)
 
 
 def _normalize_text(text: str) -> str:
@@ -125,4 +131,45 @@ def consultar_alergenos(
                 "No garantizamos la ausencia total de trazas; por favor confirme con el personal del restaurante."
             ),
         )
+
+
+def consultar_menu(
+    categoria: str | None = None,
+    menu_path: Path | None = None,
+) -> ConsultarMenuOutput:
+    """
+    Consulta los platos y bebidas disponibles en la carta de Trattoria Bella Vista.
+    Permite filtrar por categoría ('entradas', 'principales', 'postres', 'bebidas').
+    """
+    params = ConsultarMenuInput(categoria=categoria if categoria and categoria.strip() else None)
+    todos = cargar_menu(menu_path)
+
+    if params.categoria:
+        cat_buscada = _normalize_text(params.categoria)
+        if "vino" in cat_buscada or "bebida" in cat_buscada:
+            cat_buscada = "bebidas"
+        elif "postre" in cat_buscada:
+            cat_buscada = "postres"
+        elif "principal" in cat_buscada or "pasta" in cat_buscada or "carne" in cat_buscada:
+            cat_buscada = "principales"
+        elif "entrada" in cat_buscada:
+            cat_buscada = "entradas"
+
+        filtrados = [
+            p for p in todos if _normalize_text(p.get("categoria", "")) == cat_buscada
+        ]
+    else:
+        filtrados = todos
+
+    items = [PlatoItem(**p) for p in filtrados]
+    cat_label = f" en la categoría '{params.categoria}'" if params.categoria else " en nuestra carta"
+    nombres = ", ".join(f"{p.nombre} (${p.precio})" for p in items[:8])
+
+    return ConsultarMenuOutput(
+        total_platos=len(items),
+        categoria=params.categoria,
+        platos=items,
+        mensaje=f"Tenemos {len(items)} opciones disponibles{cat_label}: {nombres}.",
+    )
+
 

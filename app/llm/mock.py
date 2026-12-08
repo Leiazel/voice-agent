@@ -1,8 +1,8 @@
 import re
 import unicodedata
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any, Callable
-from app.config import settings
+from app.config import get_now, settings
 from app.llm.base import BaseLLM, LLMResponse, ToolExecution
 from app.tools.menu import cargar_menu
 
@@ -146,9 +146,10 @@ class MockLLM(BaseLLM):
                 elif "maria gomez" in full_lower:
                     nombre = "Maria Gomez"
 
-                # Extraer fecha
+                # Extraer fecha (por defecto, fecha futura dinámica en zona horaria local: mañana)
+                default_fecha = (get_now().date() + timedelta(days=1)).isoformat()
                 fecha_match = re.search(r"(\d{4}-\d{2}-\d{2})", full_context)
-                fecha = fecha_match.group(1) if fecha_match else "2026-11-05"
+                fecha = fecha_match.group(1) if fecha_match else default_fecha
 
                 # Extraer hora
                 hora_match = re.search(r"(\d{1,2}:\d{2})", full_context)
@@ -181,14 +182,13 @@ class MockLLM(BaseLLM):
         if es_disponibilidad:
             fn = tool_map.get("tool_revisar_disponibilidad")
             if fn:
-                # Extraer fecha
+                # Extraer fecha (por defecto, fecha futura dinámica en zona horaria local: mañana)
+                default_fecha = (get_now().date() + timedelta(days=1)).isoformat()
                 fecha_match = re.search(r"(\d{4}-\d{2}-\d{2})", full_context)
                 if fecha_match:
                     fecha = fecha_match.group(1)
-                elif "hoy" in full_lower or "viernes" in full_lower:
-                    fecha = "2026-11-05"
                 else:
-                    fecha = "2026-11-05"
+                    fecha = default_fecha
 
                 # Extraer hora (priorizar hora del mensaje actual si existe)
                 h_match = re.search(r"(\d{1,2}:\d{2})", message) or re.search(r"(\d{1,2}:\d{2})", full_context)
@@ -240,6 +240,6 @@ class MockLLM(BaseLLM):
 
         # Bienvenida por defecto
         return LLMResponse(
-            text="Buenas tardes, bienvenido a Trattoria Bella Vista. ¿En qué fecha y horario te gustaría reservar?",
+            text="Buenas tardes, bienvenido a Trattoria Bella Vista. ¿En qué te puedo ayudar?",
             tool_executions=[]
         )
