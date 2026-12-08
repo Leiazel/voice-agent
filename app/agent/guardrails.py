@@ -197,15 +197,24 @@ def format_for_tts(text: str) -> str:
 
     cleaned = re.sub(r"\b(\d{4})-(\d{2})-(\d{2})\b", _reemplazar_fecha_iso, cleaned)
 
-    # 3. Precios en pesos (soportando separador de miles como $9.200 -> 9200 pesos)
-    cleaned = re.sub(r"\b(\d{1,3})\.(\d{3})\b", r"\1\2", cleaned)
-    cleaned = re.sub(r"\$\s*(\d+)", r"\1 pesos", cleaned)
+    # 3. Precios en pesos (soportando separador de miles solo tras '$', ej. $9.200 -> 9200 pesos)
+    def _reemplazar_precio(m: re.Match) -> str:
+        cifra = m.group(1).replace(".", "")
+        return f"{cifra} pesos"
 
-    # 4. Horarios naturales
-    cleaned = re.sub(r"\b(\d{1,2}):00\b", r"\1 horas", cleaned)
-    cleaned = re.sub(r"\b(\d{1,2}):(\d{2})\b", r"\1 y \2", cleaned)
+    cleaned = re.sub(r"\$\s*(\d{1,3}(?:\.\d{3})+|\d+)", _reemplazar_precio, cleaned)
 
-    # 4. Limpieza de caracteres no orales
+    # 4. Horarios naturales (20:00 -> 20 horas, 20:05 -> 20 y 5, 20:30 -> 20 y 30)
+    def _reemplazar_horario(m: re.Match) -> str:
+        hora_num = int(m.group(1))
+        min_num = int(m.group(2))
+        if min_num == 0:
+            return f"{hora_num} horas"
+        return f"{hora_num} y {min_num}"
+
+    cleaned = re.sub(r"\b(\d{1,2}):(\d{2})\b", _reemplazar_horario, cleaned)
+
+    # 5. Limpieza de caracteres no orales
     cleaned = re.sub(r"[#*_~`^<>{}\[\]|\\]", " ", cleaned)
     return re.sub(r"\s+", " ", cleaned).strip()
 

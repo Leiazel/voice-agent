@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Optional
+from app.config import get_now
 
 DIAS_SEMANA = [
     "lunes",
@@ -30,8 +31,8 @@ MESES = [
 
 
 def get_system_prompt(now_datetime: Optional[datetime] = None) -> str:
-    """Genera el system prompt dinámico inyectando la fecha y hora de referencia."""
-    now = now_datetime or datetime.now()
+    """Genera el system prompt dinámico inyectando la fecha y hora de referencia en zona horaria local."""
+    now = now_datetime or get_now()
     dia_nombre = DIAS_SEMANA[now.weekday()]
     mes_nombre = MESES[now.month - 1]
     fecha_legible = f"{dia_nombre} {now.day} de {mes_nombre} de {now.year}"
@@ -45,6 +46,7 @@ CONTEXTO TEMPORAL ACTUAL:
 - Fecha de hoy: {fecha_legible} ({fecha_iso})
 - Hora actual: {hora_actual}
 - Cuando el comensal diga "hoy", "esta noche", "mañana" o un día de la semana, calcula la fecha exacta en formato AAAA-MM-DD a partir de hoy ({fecha_iso}).
+- Si el comensal solicita un horario (ej. "a las 13:00" o "a las 20:30") sin indicar el día: si ese horario aún no pasó hoy ({hora_actual}), usa la fecha de hoy ({fecha_iso}); si ya pasó hoy, asume mañana y ejecuta de inmediato tool_revisar_disponibilidad.
 
 DIRECTIVAS DE COMUNICACIÓN POR VOZ:
 1. PROHIBIDO REPETIR SALUDOS: Si ya existe algún mensaje previo tuyo en la conversación, NUNCA vuelvas a decir "Buenas tardes", "Buenos días", "Buenas noches", "Hola" ni "Bienvenido a Trattoria Bella Vista". Ve directo a la respuesta con calidez (ej: "¡Por supuesto!", "Con mucho gusto te cuento", "¡Perfecto!").

@@ -1,8 +1,8 @@
+import re
 from typing import Callable
 from app.agent.guardrails import (
     detect_out_of_scope,
     detect_prompt_injection,
-    format_for_tts,
     is_unintelligible,
     sanitize_for_speech,
     strip_redundant_greeting,
@@ -57,6 +57,44 @@ class VoiceReservationAgent:
                     return True
         return False
 
+    def _build_booking_state_reminder(self) -> str:
+        """
+        Resume datos clave mencionados en turnos previos (fecha, hora, personas, titular, código)
+        para preservar memoria en conversaciones extensas con consultas de carta intermedias.
+        """
+        if len(self.conversation_history) <= 6:
+            return ""
+
+        user_texts = " ".join(
+            t.get("content", "") for t in self.conversation_history if t.get("role") == "user"
+        )
+        all_texts = " ".join(t.get("content", "") for t in self.conversation_history)
+
+        hints: list[str] = []
+        fechas = re.findall(r"\b(\d{4}-\d{2}-\d{2})\b", all_texts)
+        if fechas:
+            hints.append(f"fecha={fechas[-1]}")
+        horas = re.findall(r"\b(\d{1,2}:\d{2})\b", user_texts)
+        if horas:
+            hints.append(f"hora={horas[-1]}")
+        pax = re.findall(r"\b(\d+)\s*(?:personas?|comensales?)\b", user_texts, flags=re.IGNORECASE)
+        if pax:
+            hints.append(f"personas={pax[-1]}")
+        codigos = re.findall(r"\b(RES-\d+)\b", all_texts, flags=re.IGNORECASE)
+        if codigos:
+            hints.append(f"codigo={codigos[-1].upper()}")
+        nombres = re.findall(
+            r"(?:a nombre de|mi nombre es|me llamo)\s+([A-ZÁÉÍÓÚÑa-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑa-záéíóúñ]+){0,2})",
+            user_texts,
+            flags=re.IGNORECASE,
+        )
+        if nombres:
+            hints.append(f"titular={nombres[-1].strip()}")
+
+        if not hints:
+            return ""
+        return "\n\nMEMORIA DE DATOS MENCIONADOS PREVIAMENTE: " + ", ".join(hints) + "."
+
     def process_user_message(self, user_text: str) -> str:
         """
         Procesa el turno conversacional del usuario aplicando guardrails exhaustivos:
@@ -67,6 +105,8 @@ class VoiceReservationAgent:
         5. Llamada segura al LLM y herramientas con manejo de excepciones.
         6. Sanitización para voz limpia.
         """
+        # Limpiar herramientas del turno anterior para no arrastrarlas en salidas tempranas
+        self.last_tool_executions = []
         texto_limpio = user_text.strip()
 
         # 1. Guardrail: Silencio prolongado (2 intentos)
@@ -113,7 +153,8 @@ class VoiceReservationAgent:
             return respuesta_alcance
 
         # 5. Inferencia con LLM y herramientas
-        active_prompt = self.system_prompt if self._custom_prompt else get_system_prompt()
+        base_prompt = self.system_prompt if self._custom_prompt else get_system_prompt()
+        active_prompt = base_prompt + self._build_booking_state_reminder()
         try:
             llm_resp = self.llm.send_message(
                 message=texto_limpio,

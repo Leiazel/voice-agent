@@ -6,13 +6,19 @@ import httpx
 
 from app.config import settings
 from app.llm.base import BaseLLM, LLMResponse, ToolExecution
+from app.llm.gemini import _trim_to_complete_sentence
 from app.logging_config import audit_logger
+
+_DEFAULT_GROQ_FALLBACKS = (
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+)
 
 
 class OpenAICompatibleProvider(BaseLLM):
     """
-    Proveedor para APIs compatibles con OpenAI (Groq, OpenRouter, etc.).
-    Permite correr modelos abiertos de alta velocidad en la nube de forma gratuita (ej. Qwen 3 / Llama 3.3 en Groq).
+    Proveedor para APIs compatibles con OpenAI (Groq, OpenRouter, Ollama /v1, etc.).
     """
 
     _http_client: Optional[httpx.Client] = None
@@ -24,7 +30,7 @@ class OpenAICompatibleProvider(BaseLLM):
         model: str | None = None,
     ):
         self.base_url = (base_url or settings.openai_base_url).rstrip("/")
-        self.api_key = api_key or settings.openai_api_key
+        self.api_key = api_key if api_key is not None else settings.openai_api_key
         self.model = model or settings.openai_model
 
     @classmethod
@@ -32,6 +38,22 @@ class OpenAICompatibleProvider(BaseLLM):
         if cls._http_client is None or cls._http_client.is_closed:
             cls._http_client = httpx.Client(timeout=6.5)
         return cls._http_client
+
+    def _resolve_fallback_models(self, active_model: str) -> list[str]:
+        """Obtiene la lista de modelos de respaldo sin mutar la configuración del proveedor."""
+        configured = [
+            m.strip()
+            for m in settings.openai_fallback_models.split(",")
+            if m.strip() and m.strip() != active_model
+        ]
+        if configured:
+            return configured
+
+        # Solo aplicar modelos predeterminados de Groq cuando el endpoint apunta realmente a Groq
+        if "groq.com" in self.base_url.lower():
+            return [m for m in _DEFAULT_GROQ_FALLBACKS if m != active_model]
+
+        return []
 
     def send_message(
         self,
@@ -46,10 +68,9 @@ class OpenAICompatibleProvider(BaseLLM):
             )
 
         messages = [{"role": "system", "content": system_instruction}]
-        # Conservar los últimos 8 turnos de historial para optimizar tokens y latencia
-        for turn in conversation_history[-8:]:
+        # Conservar los últimos 20 mensajes (~10 turnos completos) para retener contexto de reserva
+        for turn in conversation_history[-20:]:
             role = turn.get("role", "user")
-            # En APIs compatibles con OpenAI (Groq, OpenRouter) el rol del modelo debe ser 'assistant'
             api_role = "assistant" if role in ("model", "assistant") else role
             messages.append({"role": api_role, "content": turn.get("content", "")})
         messages.append({"role": "user", "content": message})
@@ -71,10 +92,8 @@ class OpenAICompatibleProvider(BaseLLM):
         tool_executions: list[ToolExecution] = []
         current_messages = list(messages)
         active_model = self.model
-        fallback_models = [
-            m for m in ("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b")
-            if m != active_model
-        ]
+        fallback_models = self._resolve_fallback_models(active_model)
+        is_local_ollama = "localhost" in self.base_url or "127.0.0.1" in self.base_url
 
         # Loop de ejecución de function calling (hasta 5 iteraciones)
         for _ in range(5):
@@ -82,10 +101,12 @@ class OpenAICompatibleProvider(BaseLLM):
                 "model": active_model,
                 "messages": current_messages,
                 "temperature": 0.2,
-                "max_tokens": 180,
-                "presence_penalty": 0.3,
-                "frequency_penalty": 0.3,
+                "max_tokens": 280,
             }
+            if not is_local_ollama:
+                payload["presence_penalty"] = 0.3
+                payload["frequency_penalty"] = 0.3
+
             if tool_defs:
                 payload["tools"] = tool_defs
                 payload["tool_choice"] = "auto"
@@ -103,33 +124,32 @@ class OpenAICompatibleProvider(BaseLLM):
                     if fallback_models:
                         next_model = fallback_models.pop(0)
                         audit_logger.warning(
-                            f"Timeout en modelo '{active_model}'. Conmutando a '{next_model}'..."
+                            f"Timeout en modelo '{active_model}'. Conmutando por este turno a '{next_model}'..."
                         )
                         active_model = next_model
-                        self.model = active_model
                         payload["model"] = active_model
                         continue
                     raise
 
-                # Si se alcanza el límite de tokens por minuto (429) o error temporal (503) en un modelo de Groq,
-                # conmutar inmediatamente al siguiente modelo disponible con cuota independiente.
-                if resp.status_code in (429, 503) and fallback_models:
+                # Si el modelo no existe/deprecado (404), alcanza límite 429 o error 503 temporal, conmutar por este turno
+                if resp.status_code in (404, 429, 503) and fallback_models:
                     next_model = fallback_models.pop(0)
                     audit_logger.warning(
-                        f"Modelo '{active_model}' alcanzó límite de tasa ({resp.status_code}). Conmutando a '{next_model}'..."
+                        f"Modelo '{active_model}' respondió {resp.status_code}. Conmutando por este turno a '{next_model}'..."
                     )
                     active_model = next_model
-                    self.model = active_model
                     payload["model"] = active_model
                     continue
                 break
 
-            # Recuperación inteligente si el servidor (ej. Groq) rechaza un argumento null o nombre sin prefijo en tool_use_failed
+            # Recuperación si el servidor rechaza un argumento null, comilla sobrante tras entero o nombre sin prefijo en tool_use_failed
             if resp.status_code == 400 and tool_defs:
                 try:
                     err_json = resp.json().get("error", {})
                     if err_json.get("code") == "tool_use_failed" and err_json.get("failed_generation"):
-                        failed_gen = json.loads(err_json["failed_generation"])
+                        raw_fg = err_json["failed_generation"]
+                        repaired_fg = re.sub(r':\s*(-?\d+)"\s*([,}])', r": \1\2", raw_fg)
+                        failed_gen = json.loads(repaired_fg)
                         fn_name = failed_gen.get("name", "")
                         raw_args = failed_gen.get("arguments") or {}
                         clean_args = {k: v for k, v in raw_args.items() if v is not None}
@@ -143,7 +163,7 @@ class OpenAICompatibleProvider(BaseLLM):
                                 "role": "user",
                                 "content": f"[Resultado de herramienta {canonical_name}]: {output_str}",
                             })
-                            tool_defs = []  # Continuar sin volver a invocar herramientas en este turno
+                            tool_defs = []
                             continue
                 except Exception:
                     pass
@@ -157,10 +177,14 @@ class OpenAICompatibleProvider(BaseLLM):
 
             choice = data["choices"][0]
             msg = choice["message"]
+            finish_reason = choice.get("finish_reason") or ""
 
             if not msg.get("tool_calls"):
+                content_text = msg.get("content") or ""
+                if finish_reason == "length":
+                    content_text = _trim_to_complete_sentence(content_text)
                 return LLMResponse(
-                    text=msg.get("content") or "",
+                    text=content_text,
                     tool_executions=tool_executions,
                 )
 
@@ -223,7 +247,6 @@ class OpenAICompatibleProvider(BaseLLM):
         doc_lines = doc.strip().splitlines()
         summary = doc_lines[0].strip() if doc_lines else fn.__name__
 
-        # Extraer descripciones de parámetros desde la sección Args del docstring
         param_descriptions: dict[str, str] = {}
         for line in doc_lines[1:]:
             match = re.match(r"^\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*(.+)$", line)
