@@ -1,6 +1,7 @@
 # Resumen de Evaluación Automatizada
 
-Fecha: 2026-12-07 21:34:16
+- **Proveedor LLM evaluado:** `mock`
+- **Modelo STT (WER):** `faster-whisper (base, int8 CPU)` sobre `8` audios (`Piper ONNX (es_AR-daniela-high) -> 16kHz PCM Spanish utterances`)
 
 ## 1. Métricas Principales (Configuración A - Con Guardrails)
 
@@ -9,9 +10,9 @@ Fecha: 2026-12-07 21:34:16
 | **Total de Conversaciones** | 35 |
 | **Tasa de Éxito de Tarea** | **100.0%** (35/35) |
 | **Precisión de Herramientas** | **100.0%** (43/43) |
-| **Latencia p50** | 3.29 ms |
-| **Latencia p95** | 68.47 ms |
-| **Tasa de Error de Palabras (WER) STT** | 10.91% |
+| **Latencia Orquestación p50** | 4.07 ms |
+| **Latencia Orquestación p95** | 79.89 ms |
+| **Tasa de Error de Palabras (WER) STT** | **17.13%** |
 | **Costo por Conversación** | **$0.00 USD** (Capa gratuita / Local) |
 
 ## 2. Desglose por Categoría
