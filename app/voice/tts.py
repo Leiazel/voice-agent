@@ -2,12 +2,15 @@ import asyncio
 import concurrent.futures
 import io
 import re
+import weakref
 import wave
 from pathlib import Path
 from typing import Any, Optional
 
 from app.config import settings
 from app.logging_config import audit_logger
+
+_EDGE_MAX_CONCURRENCY = 2
 
 
 def split_into_sentences(text: str) -> list[str]:
@@ -47,13 +50,16 @@ def split_into_sentences(text: str) -> list[str]:
 
 class LocalTTSService:
     """
-    Servicio de Text-to-Speech de alta definición con arquitectura híbrida a costo cero ($0.00):
-    1. Primario: Edge-TTS Neural ('es-AR-ElenaNeural' a 24 kHz, 0% CPU).
-    2. Fallback local: Piper TTS ONNX ('es_AR-daniela-high' / offline).
+    Servicio de Text-to-Speech con arquitectura híbrida a costo cero ($0.00):
+    1. Primario: Edge-TTS Neural ('es-AR-ElenaNeural' a 24 kHz, endpoint gratuito no oficial con semáforo de concurrencia).
+    2. Fallback local: Piper TTS ONNX ('es_AR-daniela-high' / 100% offline).
     3. Fallback cliente: Web Speech API del navegador si no hay binarios ni red.
     """
 
     _piper_cache: dict[str, Any] = {}
+    _edge_semaphores: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]" = (
+        weakref.WeakKeyDictionary()
+    )
 
     def __init__(
         self,
@@ -64,6 +70,16 @@ class LocalTTSService:
         self.voice_model_path = voice_model_path or settings.tts_model
         self.edge_voice = edge_voice or settings.tts_voice_edge
         self.provider = (provider or settings.tts_provider).lower().strip()
+
+    @classmethod
+    def _get_edge_semaphore(cls) -> asyncio.Semaphore:
+        """Retorna un semáforo acotado al event loop activo para evitar rate-limiting en Edge-TTS."""
+        loop = asyncio.get_running_loop()
+        sem = cls._edge_semaphores.get(loop)
+        if sem is None:
+            sem = asyncio.Semaphore(_EDGE_MAX_CONCURRENCY)
+            cls._edge_semaphores[loop] = sem
+        return sem
 
     def _get_piper(self):
         """Obtiene la instancia cargada de Piper desde la caché o la inicializa."""
@@ -120,23 +136,29 @@ class LocalTTSService:
             return None
 
     async def synthesize_edge_tts(self, text: str) -> Optional[bytes]:
-        """Sintetiza texto a audio MP3 de alta fidelidad con Microsoft Edge TTS neural."""
+        """Sintetiza texto a audio MP3 con Microsoft Edge-TTS limitando concurrencia a 2 streams."""
         if not text or not text.strip():
             return None
 
+        sem = self._get_edge_semaphore()
         try:
             import edge_tts
-            communicate = edge_tts.Communicate(text.strip(), voice=self.edge_voice)
-            audio_buffer = bytearray()
-            async for chunk in communicate.stream():
-                if chunk.get("type") == "audio" and "data" in chunk:
-                    audio_buffer.extend(chunk["data"])
+            async with sem:
+                communicate = edge_tts.Communicate(text.strip(), voice=self.edge_voice)
+                audio_buffer = bytearray()
+                async for chunk in communicate.stream():
+                    if chunk.get("type") == "audio" and "data" in chunk:
+                        audio_buffer.extend(chunk["data"])
 
             if audio_buffer:
                 return bytes(audio_buffer)
             return None
+        except asyncio.CancelledError:
+            raise
         except Exception as e:
-            audit_logger.warning(f"Falla temporal en Edge-TTS ({self.edge_voice}): {e}. Recurriendo a fallback Piper.")
+            audit_logger.warning(
+                f"Falla temporal en Edge-TTS ({self.edge_voice}): {e}. Recurriendo a fallback Piper."
+            )
             return None
 
     async def synthesize_async(self, text: str) -> Optional[bytes]:

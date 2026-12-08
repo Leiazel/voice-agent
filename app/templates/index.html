@@ -858,6 +858,49 @@
       outline-offset: 2px;
     }
 
+    .ui-notice-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin: 0.5rem 1.25rem 0;
+      padding: 0.55rem 0.85rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 500;
+      border: 1px solid var(--border-medium);
+      background: var(--amber-soft);
+      color: var(--text-main);
+    }
+
+    .ui-notice-banner.visible {
+      display: flex;
+    }
+
+    .ui-notice-banner.error {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: var(--red-active);
+    }
+
+    .ui-notice-banner.audio-unlock {
+      cursor: pointer;
+      background: var(--amber-soft);
+      border-color: var(--amber-gold);
+      color: var(--text-main);
+    }
+
+    .ui-notice-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 0.25rem;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
     /* Adaptabilidad */
     @media (max-width: 680px) {
       header { padding: 0.75rem 1rem; }
@@ -1018,6 +1061,15 @@
         </div>
       </div>
 
+      <!-- Avisos no bloqueantes (micrófono, conexión o desbloqueo de audio por autoplay) -->
+      <div id="audioUnlockBanner" class="ui-notice-banner audio-unlock" role="button" tabindex="0" onclick="unlockAudioPlayback()" onkeypress="if(event.key==='Enter'||event.key===' ') unlockAudioPlayback()">
+        <span>🔊 El navegador pausó el audio automático. <strong>Toca aquí para escuchar a Leia</strong>.</span>
+      </div>
+      <div id="uiNoticeBanner" class="ui-notice-banner" role="alert" aria-live="assertive">
+        <span id="uiNoticeText"></span>
+        <button type="button" class="ui-notice-close" onclick="hideUiNotice()" aria-label="Cerrar aviso">&times;</button>
+      </div>
+
       <!-- Área de mensajes transcritos -->
       <div class="transcript-box" id="transcriptBox" role="log" aria-live="polite">
         <div class="message-row assistant">
@@ -1104,6 +1156,39 @@
     const reservasList = document.getElementById('reservasList');
     const visualizerCanvas = document.getElementById('visualizerCanvas');
     const canvasCtx = visualizerCanvas.getContext('2d');
+    const uiNoticeBanner = document.getElementById('uiNoticeBanner');
+    const uiNoticeText = document.getElementById('uiNoticeText');
+    const audioUnlockBanner = document.getElementById('audioUnlockBanner');
+    let noticeHideTimer = null;
+
+    function showUiNotice(message, level = 'warning') {
+      if (!uiNoticeBanner || !uiNoticeText) return;
+      uiNoticeText.textContent = message;
+      uiNoticeBanner.className = 'ui-notice-banner visible' + (level === 'error' ? ' error' : '');
+      if (noticeHideTimer) clearTimeout(noticeHideTimer);
+      noticeHideTimer = setTimeout(hideUiNotice, 7000);
+    }
+
+    function hideUiNotice() {
+      if (uiNoticeBanner) uiNoticeBanner.className = 'ui-notice-banner';
+    }
+
+    async function unlockAudioPlayback() {
+      if (playbackContext && playbackContext.state === 'suspended') {
+        try { await playbackContext.resume(); } catch (e) {}
+      }
+      if (audioUnlockBanner && (!playbackContext || playbackContext.state === 'running')) {
+        audioUnlockBanner.className = 'ui-notice-banner audio-unlock';
+      }
+      if (!isPlayingQueue && audioQueue.length > 0) {
+        playNextInQueue();
+      }
+    }
+
+    // Desbloquear AudioContext automáticamente en la primera interacción del usuario
+    ['pointerdown', 'keydown'].forEach(evt => {
+      document.addEventListener(evt, () => { unlockAudioPlayback(); }, { passive: true });
+    });
 
     // Inicializar carga de reservas en el panel
     loadReservas();
@@ -1169,12 +1254,16 @@
         'tool_consultar_menu': 'Consultando menú y carta'
       };
       const label = toolNames[name] || name;
+      const safeArgs = Object.values(args || {})
+        .filter(v => v !== undefined && v !== null && v !== "")
+        .map(v => escapeHtml(v))
+        .join(', ');
 
       tag.innerHTML = `
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
-        <span><strong>${label}</strong> (${Object.values(args).filter(v => v !== undefined && v !== "").join(', ')})</span>
+        <span><strong>${escapeHtml(label)}</strong>${safeArgs ? ` (${safeArgs})` : ''}</span>
       `;
       transcriptBox.appendChild(tag);
       transcriptBox.scrollTop = transcriptBox.scrollHeight;
@@ -1215,7 +1304,14 @@
         playbackAnalyser.fftSize = 64;
       }
       if (playbackContext.state === 'suspended') {
-        playbackContext.resume();
+        playbackContext.resume().then(() => {
+          if (audioUnlockBanner && playbackContext.state === 'running') {
+            audioUnlockBanner.className = 'ui-notice-banner audio-unlock';
+          }
+        }).catch(() => {});
+        if (playbackContext.state === 'suspended' && audioUnlockBanner) {
+          audioUnlockBanner.className = 'ui-notice-banner audio-unlock visible';
+        }
       }
       return playbackContext;
     }
@@ -1277,7 +1373,7 @@
             await startAudioCapture();
           } catch (micErr) {
             console.warn("No se pudo iniciar el micrófono:", micErr);
-            alert("No se pudo acceder al micrófono. Aún puedes interactuar escribiendo.");
+            showUiNotice("No se pudo acceder al micrófono. Aún puedes conversar con Leia escribiendo abajo.", "warning");
           }
         };
 
@@ -1301,7 +1397,7 @@
           disconnect();
         };
       } catch (err) {
-        alert("Error al conectar: " + err);
+        showUiNotice("Error al conectar con el servidor de voz: " + err, "error");
         disconnect();
       }
     }
@@ -1441,6 +1537,12 @@
 
       const item = audioQueue.shift();
       const ctx = getPlaybackContext();
+      if (ctx.state === 'suspended') {
+        if (audioUnlockBanner) audioUnlockBanner.className = 'ui-notice-banner audio-unlock visible';
+        audioQueue.unshift(item);
+        isPlayingQueue = false;
+        return;
+      }
       const source = ctx.createBufferSource();
       source.buffer = item.buffer;
 
@@ -1514,6 +1616,10 @@
     async function loadReservas() {
       try {
         const res = await fetch('/api/reservas');
+        if (res.status === 403) {
+          reservasList.innerHTML = '<div class="empty-reservas">Listado público deshabilitado por privacidad.</div>';
+          return;
+        }
         if (!res.ok) return;
         const data = await res.json();
         renderReservasList(data);
@@ -1532,15 +1638,15 @@
         <div class="reserva-item">
           <div class="reserva-info">
             <strong>${escapeHtml(r.nombre)}</strong>
-            <span>${r.fecha} a las ${r.hora} &middot; ${r.personas} personas (Mesa ${r.mesa_id})</span>
+            <span>${escapeHtml(r.fecha)} a las ${escapeHtml(r.hora)} &middot; ${escapeHtml(r.personas)} personas (Mesa ${escapeHtml(r.mesa_id)})</span>
           </div>
           <span class="reserva-badge">${escapeHtml(r.id)}</span>
         </div>
       `).join('');
     }
 
-    function escapeHtml(str) {
-      return (str || '').replace(/[&<>'"]/g, tag => ({
+    function escapeHtml(val) {
+      return String(val ?? '').replace(/[&<>'"]/g, tag => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
       }[tag] || tag));
     }

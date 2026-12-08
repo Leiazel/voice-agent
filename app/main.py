@@ -14,6 +14,17 @@ from app.voice import FasterWhisperSTT, latency_collector
 from app.voice.pipeline import VoiceSession
 
 
+def _mask_guest_name(nombre: str) -> str:
+    """Enmascara apellidos en listados públicos de demostración (ej. 'Juan Pérez' -> 'Juan P.')."""
+    parts = [p for p in (nombre or "").strip().split() if p]
+    if not parts:
+        return "Comensal"
+    if len(parts) == 1:
+        return parts[0]
+    initials = " ".join(f"{p[0].upper()}." for p in parts[1:])
+    return f"{parts[0]} {initials}"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Ciclo de vida de la aplicación: pre-calentamiento de modelos en memoria."""
@@ -88,7 +99,13 @@ def favicon() -> Response:
 
 @app.get("/api/reservas", tags=["Reservas"])
 def get_reservas_activas() -> list[dict[str, Any]]:
-    """Retorna las reservas activas registradas para el panel en tiempo real de la UI."""
+    """Retorna las reservas activas registradas para el panel de demostración con privacidad configurable."""
+    if not settings.expose_reservas_api:
+        raise HTTPException(
+            status_code=403,
+            detail="El listado público de reservas está deshabilitado (EXPOSE_RESERVAS_API=false).",
+        )
+
     from app.tools.db import get_db_connection
     with get_db_connection(settings.database_path) as conn:
         cursor = conn.execute(
@@ -100,7 +117,13 @@ def get_reservas_activas() -> list[dict[str, Any]]:
             LIMIT 20;
             """
         )
-        return [dict(row) for row in cursor.fetchall()]
+        rows = [dict(row) for row in cursor.fetchall()]
+
+    if settings.mask_reservas_pii:
+        for row in rows:
+            row["nombre"] = _mask_guest_name(str(row.get("nombre", "")))
+
+    return rows
 
 
 @app.websocket("/ws/voice")
@@ -133,12 +156,15 @@ def reset_latency_metrics() -> dict[str, str]:
 @app.get("/health", response_model=HealthResponse, tags=["Salud"])
 def health_check() -> HealthResponse:
     """Verifica el estado del servicio y la configuración activa del LLM."""
-    if settings.llm_provider == "gemini":
+    provider = settings.llm_provider.lower().strip()
+    if provider == "gemini":
         model_name = settings.gemini_model
-    elif settings.llm_provider in ("openai", "groq", "openrouter"):
+    elif provider in ("openai", "groq", "openrouter"):
         model_name = settings.openai_model
-    elif settings.llm_provider == "liquid":
+    elif provider == "liquid":
         model_name = settings.liquid_model
+    elif provider == "mock":
+        model_name = "mock"
     else:
         model_name = settings.ollama_model
     return HealthResponse(
@@ -159,13 +185,11 @@ def chat_endpoint(payload: ChatRequest) -> ChatResponse:
         agent_reply = agent.process_user_message(payload.message)
         duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
-        # Mapeo de herramientas ejecutadas
         tools_executed = [
             ToolExecutionDto(name=te.name, args=te.args, output=te.output)
             for te in agent.last_tool_executions
         ]
 
-        # Logging estructurado por turno de conversación
         audit_logger.info(
             f"Conversación procesada [{session_id}] en {duration_ms} ms",
             extra={
