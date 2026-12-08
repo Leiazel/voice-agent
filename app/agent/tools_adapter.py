@@ -18,7 +18,7 @@ def tool_revisar_disponibilidad(fecha: str, hora: str, personas: int) -> dict[st
         hora: Hora del turno en formato HH:MM (turnos de almuerzo 12:00 a 15:30 o cena 20:00 a 23:30).
         personas: Cantidad de comensales (de 1 a 8 personas).
     """
-    res = revisar_disponibilidad(fecha=fecha, hora=hora, personas=personas)
+    res = revisar_disponibilidad(fecha=str(fecha), hora=str(hora), personas=int(personas))
     return res.model_dump()
 
 
@@ -31,7 +31,7 @@ def tool_crear_reserva(nombre: str, fecha: str, hora: str, personas: int) -> dic
         hora: Hora de la reserva en formato HH:MM.
         personas: Cantidad de personas (de 1 a 8).
     """
-    res = crear_reserva(nombre=nombre, fecha=fecha, hora=hora, personas=personas)
+    res = crear_reserva(nombre=str(nombre), fecha=str(fecha), hora=str(hora), personas=int(personas))
     return res.model_dump()
 
 
@@ -41,29 +41,31 @@ def tool_cancelar_reserva(id_reserva: str) -> dict[str, Any]:
     Args:
         id_reserva: Código único de la reserva (ejemplo: RES-1001).
     """
-    res = cancelar_reserva(id_reserva=id_reserva)
+    res = cancelar_reserva(id_reserva=str(id_reserva))
     return res.model_dump()
 
 
-def tool_consultar_alergenos(nombre_plato: str, alergeno: str = "") -> dict[str, Any]:
+def tool_consultar_alergenos(nombre_plato: str, alergeno: str | None = "") -> dict[str, Any]:
     """Consulta los alérgenos conocidos de un plato del menú de Trattoria Bella Vista.
 
     Args:
         nombre_plato: Nombre del plato consultado (ejemplo: Risotto de hongos, Ensalada Caprese).
-        alergeno: Alérgeno específico a verificar (ejemplo: gluten, lacteos, nueces). Opcional.
+        alergeno: Alérgeno específico a verificar (ejemplo: gluten, lacteos, nueces). Opcional, usar cadena vacía si consulta general.
     """
-    alerg = alergeno.strip() if alergeno else None
-    res = consultar_alergenos(nombre_plato=nombre_plato, alergeno=alerg)
+    alerg = alergeno.strip() if isinstance(alergeno, str) and alergeno.strip() else None
+    res = consultar_alergenos(nombre_plato=str(nombre_plato), alergeno=alerg)
     return res.model_dump()
 
 
-def tool_consultar_menu(categoria: str = "") -> dict[str, Any]:
-    """Consulta los platos, especialidades y bebidas de la carta de Trattoria Bella Vista.
+def tool_consultar_menu(categoria: str | None = "") -> dict[str, Any]:
+    """Consulta los platos, pastas, especialidades y bebidas de la carta de Trattoria Bella Vista.
 
     Args:
-        categoria: Categoría opcional a filtrar ('entradas', 'principales', 'postres', 'bebidas').
+        categoria: Categoría a consultar ('entradas', 'principales', 'pastas', 'postres', 'bebidas' o 'todas').
     """
-    cat = categoria.strip() if categoria else None
+    cat = categoria.strip() if isinstance(categoria, str) and categoria.strip() else None
+    if cat and cat.lower() in ("todas", "todo", "todos", "all", "carta", "general"):
+        cat = None
     res = consultar_menu(categoria=cat)
     return res.model_dump()
 

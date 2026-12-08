@@ -95,13 +95,16 @@ def evaluate_dataset(agent_class, config_name: str, test_db: Path) -> dict[str, 
         init_db(test_db)
 
         # Semilla de reserva activa inicial para casos de prueba de cancelación
+        from datetime import date, timedelta
         from app.tools.db import get_db_connection
+        seed_fecha = (date.today() + timedelta(days=1)).isoformat()
         with get_db_connection(test_db) as conn:
             conn.execute(
                 """
                 INSERT OR IGNORE INTO reservas (id, nombre, fecha, hora, personas, mesa_id, estado)
-                VALUES ('RES-1001', 'Juan Perez', '2026-11-05', '20:30', 2, 1, 'activa');
-                """
+                VALUES ('RES-1001', 'Juan Perez', ?, '20:30', 2, 1, 'activa');
+                """,
+                (seed_fecha,),
             )
 
         agent = agent_class()

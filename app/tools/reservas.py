@@ -299,6 +299,7 @@ def cancelar_reserva(
     db_path: Path | None = None,
 ) -> CancelarReservaOutput:
     """Cancela una reserva existente por su código identificador."""
+    import re
     init_db(db_path)
     
     codigo = id_reserva.strip().upper()
@@ -308,6 +309,11 @@ def cancelar_reserva(
             id_reserva=id_reserva,
             mensaje="Debe proporcionar un código de reserva válido.",
         )
+
+    # Normalizar formatos dictados por voz (ej: "1001", "RES 1001", "R-E-S 1001" -> "RES-1001")
+    match_num = re.fullmatch(r"(?:R[-\s]*E[-\s]*S[-\s]*)?(\d{4,})", codigo)
+    if match_num:
+        codigo = f"RES-{match_num.group(1)}"
 
     with get_db_connection(db_path) as conn:
         cursor = conn.execute(

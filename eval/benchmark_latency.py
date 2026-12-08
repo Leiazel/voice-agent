@@ -6,6 +6,7 @@ Mide y reporta percentiles p50 y p95 por etapa (STT, LLM, TTS y Total).
 
 import json
 import time
+from datetime import date, timedelta
 from pathlib import Path
 import numpy as np
 
@@ -20,13 +21,15 @@ RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 REPORT_MD_FILE = RESULTS_DIR / "latency_benchmark.md"
 REPORT_JSON_FILE = RESULTS_DIR / "latency_benchmark.json"
 
+_DEFAULT_BENCHMARK_DATE = (date.today() + timedelta(days=1)).isoformat()
+
 TEST_UTTERANCES = [
     "Hola, buenas tardes",
     "Quisiera saber si tienen disponibilidad para 2 personas el viernes a las 20:30",
     "¿Qué opciones de principales tienen?",
     "¿El Risotto de hongos tiene lácteos?",
     "¿La Ensalada Caprese tiene gluten?",
-    "Confirmo la reserva para 2 personas el 2026-11-05 a las 20:30 a nombre de Sofia Rossi",
+    f"Confirmo la reserva para 2 personas el {_DEFAULT_BENCHMARK_DATE} a las 20:30 a nombre de Sofia Rossi",
     "Quiero cancelar la reserva RES-1001",
     "¿Tienen mesas para 4 personas a las 13:00?",
     "¿Cuál es el horario de atención para cenar?",

@@ -5,6 +5,7 @@ from app.agent.guardrails import (
     format_for_tts,
     is_unintelligible,
     sanitize_for_speech,
+    strip_redundant_greeting,
 )
 from app.agent.prompts import SYSTEM_PROMPT, get_system_prompt
 from app.agent.tools_adapter import AGENT_TOOLS
@@ -29,6 +30,7 @@ class VoiceReservationAgent:
         self.last_tool_executions: list[ToolExecution] = []
         self._consecutive_silence: int = 0
         self._consecutive_misunderstanding: int = 0
+        self._initial_greeting_sent: bool = False
 
     def reset(self) -> None:
         """Reinicia el historial y los contadores de la conversación."""
@@ -36,6 +38,24 @@ class VoiceReservationAgent:
         self.last_tool_executions = []
         self._consecutive_silence = 0
         self._consecutive_misunderstanding = 0
+        self._initial_greeting_sent = False
+
+    def register_assistant_greeting(self, greeting_text: str) -> None:
+        """Marca que el canal de voz ya emitió el saludo inicial sin alterar el orden user/assistant del historial."""
+        if greeting_text:
+            self._initial_greeting_sent = True
+
+    def _has_already_greeted(self) -> bool:
+        """Verifica si la asistente ya pronunció el saludo de bienvenida."""
+        if self._initial_greeting_sent:
+            return True
+        markers = ("buenas tardes", "buenos días", "buenos dias", "buenas noches", "bienvenido a trattoria")
+        for turn in self.conversation_history:
+            if turn.get("role") in ("assistant", "model"):
+                content_lower = turn.get("content", "").lower()
+                if any(m in content_lower for m in markers):
+                    return True
+        return False
 
     def process_user_message(self, user_text: str) -> str:
         """
@@ -114,8 +134,10 @@ class VoiceReservationAgent:
             self._guardar_historial(texto_limpio, texto_salida)
             return texto_salida
 
-        # 6. Sanitizar formato para voz
+        # 6. Sanitizar formato para voz y evitar doble saludo
+        already_greeted = self._has_already_greeted()
         voz_limpia = sanitize_for_speech(texto_salida)
+        voz_limpia = strip_redundant_greeting(voz_limpia, already_greeted=already_greeted)
         self._guardar_historial(texto_limpio, voz_limpia)
         return voz_limpia
 

@@ -102,3 +102,56 @@ def test_dynamic_system_prompt_temporal_awareness() -> None:
     assert "Leia" in prompt
     assert "consultar_menu" in prompt
 
+
+def test_strip_redundant_greeting_and_agent_no_double_greeting() -> None:
+    from app.agent.core import VoiceReservationAgent
+    from app.agent.guardrails import strip_redundant_greeting
+    from app.llm.mock import MockLLM
+
+    raw = "¡Buenas tardes! Bienvenido a Trattoria Bella Vista. Tenemos lugar a las 21:00."
+    assert strip_redundant_greeting(raw, already_greeted=False) == raw
+    assert strip_redundant_greeting(raw, already_greeted=True) == "Tenemos lugar a las 21:00."
+
+    agent = VoiceReservationAgent(llm=MockLLM())
+    agent.register_assistant_greeting(
+        "Buenas tardes, bienvenido a Trattoria Bella Vista. Mi nombre es Leia. ¿En qué te puedo ayudar?"
+    )
+    reply = agent.process_user_message("Hola, buenas tardes")
+    assert "buenas tardes" not in reply.lower()
+
+
+def test_whisper_hallucination_and_phantom_gracias_filter() -> None:
+    # 1. Alucinación clásica de subtítulos
+    assert FasterWhisperSTT._filter_hallucination(
+        "Subtítulos realizados por la comunidad de Amara.org",
+        rms=0.05,
+        active_ratio=0.3,
+        duration_secs=1.5,
+    ) == ""
+
+    # 2. "Gracias." fantasma con baja energía de audio (usuario en silencio)
+    assert FasterWhisperSTT._filter_hallucination(
+        "Gracias.",
+        rms=0.012,
+        active_ratio=0.05,
+        duration_secs=0.45,
+    ) == ""
+
+    # 3. Frase real del comensal con energía normal se conserva intacta
+    assert FasterWhisperSTT._filter_hallucination(
+        "Quiero reservar una mesa para dos personas",
+        rms=0.025,
+        active_ratio=0.15,
+        duration_secs=1.8,
+    ) == "Quiero reservar una mesa para dos personas"
+
+
+def test_format_for_tts_iso_dates_and_unicode_hyphens() -> None:
+    raw = "Reserva RES\u20111005 confirmada para el 2026\u201111\u201104 a las 21:00."
+    phonetic = format_for_tts(raw)
+    assert "código R-E-S 1005" in phonetic
+    assert "4 de noviembre" in phonetic
+    assert "2026" not in phonetic
+    assert "21 horas" in phonetic
+
+

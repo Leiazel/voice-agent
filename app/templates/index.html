@@ -1026,7 +1026,7 @@
             Leia &middot; Trattoria Bella Vista
           </span>
           <div class="message-bubble">
-            ¡Hola! Presiona <strong>"Iniciar Llamada"</strong> o haz clic en las sugerencias de la izquierda para comenzar a hablar conmigo. Estoy lista para ayudarte con tu mesa.
+            ¡Hola! Estoy lista para ayudarte con tu mesa. La conversación se iniciará automáticamente al cargar la página.
           </div>
         </div>
       </div>
@@ -1108,6 +1108,10 @@
     // Inicializar carga de reservas en el panel
     loadReservas();
     startVisualizerLoop();
+    // Iniciar la conversación automáticamente. El botón sigue disponible como respaldo.
+    window.addEventListener('load', () => {
+      if (!isConnected) connect();
+    });
 
     function updateStatus(state) {
       statusDot.className = 'status-dot ' + state;
@@ -1154,9 +1158,14 @@
 
       const toolNames = {
         'revisar_disponibilidad': 'Verificando turnos y mesas',
+        'tool_revisar_disponibilidad': 'Verificando turnos y mesas',
         'crear_reserva': 'Registrando reserva',
+        'tool_crear_reserva': 'Registrando reserva',
         'cancelar_reserva': 'Cancelando reserva',
+        'tool_cancelar_reserva': 'Cancelando reserva',
         'consultar_alergenos': 'Consultando carta y alérgenos',
+        'tool_consultar_alergenos': 'Consultando carta y alérgenos',
+        'consultar_menu': 'Consultando menú y carta',
         'tool_consultar_menu': 'Consultando menú y carta'
       };
       const label = toolNames[name] || name;
@@ -1388,8 +1397,15 @@
       }
     }
 
+    let playbackFinishTimer = null;
+
     // Reproducción progresiva en cola para streaming fluido por oraciones
     function queueAudioBase64(b64, isFinal) {
+      if (playbackFinishTimer) {
+        clearTimeout(playbackFinishTimer);
+        playbackFinishTimer = null;
+      }
+
       const binaryString = atob(b64);
       const len = binaryString.length;
       const bytes = new Uint8Array(len);
@@ -1404,6 +1420,14 @@
       }, (err) => {
         console.error("Error al decodificar audio:", err);
       });
+    }
+
+    function notifyPlaybackFinished() {
+      isPlayingQueue = false;
+      updateStatus('listening');
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'bot_playback_finished' }));
+      }
     }
 
     function playNextInQueue() {
@@ -1429,12 +1453,16 @@
         currentAudioSource = null;
         if (audioQueue.length > 0) {
           playNextInQueue();
+        } else if (item.isFinal) {
+          notifyPlaybackFinished();
         } else {
+          // Aún faltan oraciones del turno actual por llegar desde el servidor
           isPlayingQueue = false;
-          updateStatus('listening');
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'bot_playback_finished' }));
-          }
+          playbackFinishTimer = setTimeout(() => {
+            if (!isPlayingQueue && audioQueue.length === 0) {
+              notifyPlaybackFinished();
+            }
+          }, 1500);
         }
       };
 

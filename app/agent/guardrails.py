@@ -82,13 +82,24 @@ def is_unintelligible(text: str) -> bool:
 def sanitize_for_speech(text: str) -> str:
     """
     Limpia la salida eliminando marcas de formato markdown (asteriscos, numerales,
-    guiones de listas) para asegurar una locución fluida y natural en sistemas TTS.
+    guiones de listas), bloques de pensamiento y emojis para asegurar una locución
+    fluida y natural en sistemas TTS.
     """
     if not text:
         return ""
 
+    # Quitar bloques de razonamiento interno (<think>...</think>) si algún modelo los emite
+    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
+    cleaned = re.sub(r"</?think>", "", cleaned, flags=re.IGNORECASE)
+
+    # Quitar emojis y pictogramas que los motores TTS leen literalmente
+    cleaned = re.sub(r"[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f]", "", cleaned)
+
+    # Normalizar guiones tipográficos Unicode (ej. \u2011 non-breaking hyphen) a guion estándar ASCII '-'
+    cleaned = re.sub(r"[\u2010\u2011\u2012\u2013\u2014\u2212]", "-", cleaned)
+
     # Quitar negritas y cursivas (**texto**, *texto*)
-    cleaned = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+    cleaned = re.sub(r"\*\*([^*]+)\*\*", r"\1", cleaned)
     cleaned = re.sub(r"\*([^*]+)\*", r"\1", cleaned)
 
     # Quitar encabezados (# Encabezado)
@@ -104,9 +115,51 @@ def sanitize_for_speech(text: str) -> str:
     # Eliminar repeticiones degenerativas de palabras consecutivas (ej: "lasaña, lasaña, lasaña")
     cleaned = re.sub(r"\b([a-zA-ZáéíóúÁÉÍÓÚñÑ]+)(?:[,\s]+\1\b){2,}", r"\1", cleaned, flags=re.IGNORECASE)
 
+    # Eliminar repetición inmediata del mismo saludo dentro del mismo mensaje
+    cleaned = re.sub(
+        r"(?i)(¡?\b(?:buenos\s+d[ií]as|buenas\s+tardes|buenas\s+noches)!?[.,\s]*)\1+",
+        r"\1",
+        cleaned,
+    )
+
     # Reducir saltos de línea repetidos a un solo espacio o punto y aparte
     cleaned = re.sub(r"\n+", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+    return cleaned
+
+
+def strip_redundant_greeting(text: str, already_greeted: bool = False) -> str:
+    """
+    Elimina saludos redundantes ('Buenas tardes', 'Bienvenido a Trattoria Bella Vista', etc.)
+    cuando la asistente ya saludó previamente en la conversación.
+    """
+    if not text or not already_greeted:
+        return text
+
+    cleaned = text.strip()
+
+    # Patrones de saludo inicial repetido al comienzo del turno
+    greeting_patterns = [
+        r"^[¡!]*\s*(?:hola[,.\s¡!]*\s*)?(?:buenos\s+d[ií]as|buenas\s+tardes|buenas\s+noches)[!.,\s]*bienvenid[oa]s?\s+a\s+trattoria\s+bella\s+vista[!.,\s]*(?:mi\s+nombre\s+es\s+leia[!.,\s]*)?",
+        r"^[¡!]*\s*bienvenid[oa]s?\s+a\s+trattoria\s+bella\s+vista[!.,\s]*(?:mi\s+nombre\s+es\s+leia[!.,\s]*)?",
+        r"^[¡!]*\s*(?:hola[,.\s¡!]*\s*)?(?:buenos\s+d[ií]as|buenas\s+tardes|buenas\s+noches)[!.,\s]+",
+        r"^[¡!]*\s*hola[!.,\s]+(?=¿|[a-zA-ZáéíóúÁÉÍÓÚñÑ])",
+    ]
+
+    for pattern in greeting_patterns:
+        new_cleaned = re.sub(pattern, "", cleaned, flags=re.IGNORECASE).strip()
+        if new_cleaned != cleaned:
+            cleaned = new_cleaned
+
+    if not cleaned:
+        return "¿En qué te puedo ayudar?"
+
+    # Capitalizar la primera letra alfabética restante (respetando signos '¡' o '¿' iniciales)
+    match = re.search(r"[a-zA-ZáéíóúÁÉÍÓÚñÑ]", cleaned)
+    if match:
+        idx = match.start()
+        cleaned = cleaned[:idx] + cleaned[idx].upper() + cleaned[idx + 1:]
 
     return cleaned
 
@@ -127,10 +180,28 @@ def format_for_tts(text: str) -> str:
     # 1. Códigos de reserva amigables para el oído
     cleaned = re.sub(r"(?i)(?:código\s+)?\bRES-(\d+)\b", r"código R-E-S \1", cleaned)
 
-    # 2. Precios en pesos
+    # 2. Fechas ISO (AAAA-MM-DD) a formato hablado ("4 de noviembre")
+    meses_hablados = {
+        1: "enero", 2: "febrero", 3: "marzo", 4: "abril",
+        5: "mayo", 6: "junio", 7: "julio", 8: "agosto",
+        9: "septiembre", 10: "octubre", 11: "noviembre", 12: "diciembre",
+    }
+
+    def _reemplazar_fecha_iso(m: re.Match) -> str:
+        mes_num = int(m.group(2))
+        dia_num = int(m.group(3))
+        mes_nombre = meses_hablados.get(mes_num)
+        if mes_nombre and 1 <= dia_num <= 31:
+            return f"{dia_num} de {mes_nombre}"
+        return m.group(0)
+
+    cleaned = re.sub(r"\b(\d{4})-(\d{2})-(\d{2})\b", _reemplazar_fecha_iso, cleaned)
+
+    # 3. Precios en pesos (soportando separador de miles como $9.200 -> 9200 pesos)
+    cleaned = re.sub(r"\b(\d{1,3})\.(\d{3})\b", r"\1\2", cleaned)
     cleaned = re.sub(r"\$\s*(\d+)", r"\1 pesos", cleaned)
 
-    # 3. Horarios naturales
+    # 4. Horarios naturales
     cleaned = re.sub(r"\b(\d{1,2}):00\b", r"\1 horas", cleaned)
     cleaned = re.sub(r"\b(\d{1,2}):(\d{2})\b", r"\1 y \2", cleaned)
 
