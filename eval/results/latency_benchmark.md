@@ -1,15 +1,16 @@
-# Reporte de Benchmark de Latencia
+# Reporte de Benchmark de Latencia Local (CPU)
 
-Fecha: 2026-10-25 13:26:28
-
-- Proveedor LLM: `mock`
-- Modelo STT: `faster-whisper (base)`
+- **Orquestador LLM:** `mock` (mide overhead puro de orquestación + guardrails + SQLite WAL)
+- **Modelo STT Local:** `faster-whisper (base, int8 CPU)`
+- **Modelo TTS Local:** `piper (es_AR-daniela-high, ONNX CPU)`
+- **Fuente de Audio:** `Piper ONNX (es_AR-daniela-high) resampled to 16kHz PCM mono` (20/20 transcripciones válidas)
 
 ### Métricas de Latencia (20 turnos registrados)
 
 | Etapa | Mínimo (ms) | Promedio (ms) | p50 (ms) | p95 (ms) | Máximo (ms) |
 |---|---|---|---|---|---|
-| STT (faster-whisper) | 14.54 | 28.29 | **23.83** | **52.72** | 55.05 |
-| LLM (Inferencia + Tools) | 0.15 | 1.84 | **0.39** | **7.18** | 10.2 |
-| TTS (Síntesis de voz) | 0.0 | 0.02 | **0.0** | **0.02** | 0.3 |
-| **Punta a Punta (Total)** | 14.69 | 30.16 | **24.09** | **57.78** | 62.08 |
+| STT (faster-whisper) | 3551.94 | 3723.59 | **3711.65** | **4081.16** | 4085.75 |
+| LLM (Inferencia + Tools) | 0.25 | 8.36 | **1.56** | **64.42** | 73.01 |
+| TTS (Síntesis de voz) | 1241.11 | 5524.88 | **4926.55** | **10841.37** | 11294.38 |
+| **Punta a Punta (Total)** | 4837.74 | 9256.83 | **8721.97** | **14414.39** | 14895.77 |
+

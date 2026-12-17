@@ -52,3 +52,26 @@ class ConsultarAlergenosOutput(BaseModel):
     estado: str = Field(..., description="Estado del resultado: 'contiene', 'no_informado', 'plato_inexistente'")
     mensaje: str = Field(..., description="Respuesta clara que respeta el protocolo de seguridad de alérgenos")
 
+
+class ConsultarMenuInput(BaseModel):
+    categoria: Optional[str] = Field(
+        default=None,
+        description="Categoría a filtrar: 'entradas', 'principales', 'postres', 'bebidas' o None para carta general",
+    )
+
+
+class PlatoItem(BaseModel):
+    id: str
+    nombre: str
+    categoria: str
+    descripcion: str
+    precio: int
+    alergenos: list[str] = Field(default_factory=list)
+
+
+class ConsultarMenuOutput(BaseModel):
+    total_platos: int
+    categoria: Optional[str] = None
+    platos: list[PlatoItem] = Field(default_factory=list)
+    mensaje: str
+

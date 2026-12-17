@@ -31,6 +31,14 @@ def get_llm_provider(provider_name: str | None = None) -> BaseLLM:
             return GeminiProvider()
         return OpenAICompatibleProvider()
 
+    elif name == "ollama":
+        ollama_v1 = f"{settings.ollama_base_url.rstrip('/')}/v1"
+        return OpenAICompatibleProvider(
+            base_url=ollama_v1,
+            api_key="ollama",
+            model=settings.ollama_model,
+        )
+
     elif name == "mock":
         return MockLLM()
 
@@ -46,4 +54,3 @@ def get_llm_provider(provider_name: str | None = None) -> BaseLLM:
 
     else:
         raise ValueError(f"Proveedor de LLM no soportado o aún no implementado: '{name}'")
-

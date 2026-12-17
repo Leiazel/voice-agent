@@ -1,6 +1,7 @@
 from datetime import date, datetime, time
 from pathlib import Path
 from typing import Optional
+from app.config import get_app_tz, get_local_naive_now
 from app.tools.db import get_db_connection, init_db
 from app.tools.models import (
     CancelarReservaInput,
@@ -145,8 +146,15 @@ def revisar_disponibilidad(
             mensaje="Formato de fecha u hora no válido. Use AAAA-MM-DD para la fecha y HH:MM para la hora.",
         )
 
-    # Verificación de fecha/hora pasada
-    ahora = ahora_ref or datetime.now()
+    # Verificación de fecha/hora pasada en la zona horaria del restaurante
+    if ahora_ref is not None:
+        ahora = (
+            ahora_ref.astimezone(get_app_tz()).replace(tzinfo=None)
+            if ahora_ref.tzinfo is not None
+            else ahora_ref
+        )
+    else:
+        ahora = get_local_naive_now()
     dt_solicitado = datetime.combine(f_date, h_time)
     if dt_solicitado < ahora:
         return DisponibilidadOutput(
@@ -299,6 +307,7 @@ def cancelar_reserva(
     db_path: Path | None = None,
 ) -> CancelarReservaOutput:
     """Cancela una reserva existente por su código identificador."""
+    import re
     init_db(db_path)
     
     codigo = id_reserva.strip().upper()
@@ -308,6 +317,11 @@ def cancelar_reserva(
             id_reserva=id_reserva,
             mensaje="Debe proporcionar un código de reserva válido.",
         )
+
+    # Normalizar formatos dictados por voz (ej: "1001", "RES 1001", "R-E-S 1001" -> "RES-1001")
+    match_num = re.fullmatch(r"(?:R[-\s]*E[-\s]*S[-\s]*)?(\d{4,})", codigo)
+    if match_num:
+        codigo = f"RES-{match_num.group(1)}"
 
     with get_db_connection(db_path) as conn:
         cursor = conn.execute(

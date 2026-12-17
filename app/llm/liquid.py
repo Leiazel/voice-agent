@@ -104,7 +104,7 @@ class LiquidProvider(BaseLLM):
 
             if intent == "greeting":
                 return LLMResponse(
-                    text="¡Hola! Bienvenido a Trattoria Bella Vista. ¿En qué fecha y horario te gustaría reservar una mesa?",
+                    text="¡Hola! Bienvenido a Trattoria Bella Vista. ¿En qué te puedo ayudar?",
                     tool_executions=[],
                 )
             elif intent == "menu":
@@ -126,4 +126,3 @@ class LiquidProvider(BaseLLM):
         except Exception as e:
             audit_logger.error(f"Error en LiquidProvider: {e}")
             raise
-
