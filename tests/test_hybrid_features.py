@@ -345,8 +345,23 @@ def test_index_html_xss_escaping_and_no_blocking_alerts() -> None:
     assert "alert(" not in html
     assert "escapeHtml(label)" in html
     assert "escapeHtml(r.fecha)" in html
+    assert "speakNative(data.text, data.is_final !== false)" in html
     assert _mask_guest_name("Juan Pérez") == "Juan P."
     assert _mask_guest_name("María Emilia Gómez") == "María E. G."
+
+
+def test_api_reservas_cold_start_initializes_db(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fresh_db = tmp_path / "brand_new_reservas.db"
+    assert not fresh_db.exists()
+    monkeypatch.setattr(settings, "database_path", fresh_db)
+    monkeypatch.setattr(settings, "expose_reservas_api", True)
+
+    response = client.get("/api/reservas")
+    assert response.status_code == 200
+    assert response.json() == []
+    assert fresh_db.exists()
 
 
 def test_session_manager_lru_eviction_and_barge_in_task_cancellation() -> None:
@@ -359,22 +374,44 @@ def test_session_manager_lru_eviction_and_barge_in_task_cancellation() -> None:
     assert "s1" not in sm._sessions
 
     # Verificar que VoiceSession puede cancelar un _turn_task activo en segundo plano
-    async def _check_cancel() -> bool:
+    # y capturar audio inmediatamente tras el barge-in aunque el task cancelado siga cerrando.
+    async def _check_cancel_and_capture() -> tuple[bool, int]:
+        sent_messages: list[str] = []
+
         class DummyWS:
-            pass
+            async def send_text(self, text: str) -> None:
+                sent_messages.append(text)
 
         session = VoiceSession(websocket=DummyWS(), session_id="test-cancel")  # type: ignore[arg-type]
+        session.vad.voice_confidence = lambda _window: 0.90  # type: ignore[method-assign]
         started = asyncio.Event()
 
         async def slow_turn():
             started.set()
-            await asyncio.sleep(5.0)
+            try:
+                await asyncio.sleep(5.0)
+            finally:
+                await asyncio.sleep(0)
 
         task = session._spawn_turn_task(slow_turn())
         await started.wait()
-        session._cancel_active_turn_task()
+
+        # Frame de 32ms (512 muestras int16) con energía suficiente para activar barge-in
+        loud_frame = (np.full(512, 6000, dtype=np.int16)).tobytes()
+        for _ in range(session._interruption_threshold_frames):
+            await session._handle_audio_chunk(loud_frame)
+
+        assert session._current_stream_cancelled is True
+        buffer_after_barge_in = len(session._speech_buffer)
+
+        # El siguiente frame debe capturarse en _speech_buffer sin quedar bloqueado por turn_busy
+        await session._handle_audio_chunk(loud_frame)
+        buffer_after_next_frame = len(session._speech_buffer)
+
         with pytest.raises(asyncio.CancelledError):
             await task
-        return task.cancelled()
+        return task.cancelled(), buffer_after_next_frame - buffer_after_barge_in
 
-    assert asyncio.run(_check_cancel()) is True
+    cancelled, added_bytes = asyncio.run(_check_cancel_and_capture())
+    assert cancelled is True
+    assert added_bytes == 1024

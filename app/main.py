@@ -106,7 +106,8 @@ def get_reservas_activas() -> list[dict[str, Any]]:
             detail="El listado público de reservas está deshabilitado (EXPOSE_RESERVAS_API=false).",
         )
 
-    from app.tools.db import get_db_connection
+    from app.tools.db import get_db_connection, init_db
+    init_db(settings.database_path)
     with get_db_connection(settings.database_path) as conn:
         cursor = conn.execute(
             """

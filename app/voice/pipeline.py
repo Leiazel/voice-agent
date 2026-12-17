@@ -70,6 +70,7 @@ class VoiceSession:
         """Ejecuta el turno en background para que el loop WebSocket siga recibiendo audio y barge-in."""
         if self._turn_task is not None and not self._turn_task.done():
             self._turn_task.cancel()
+        self._current_stream_cancelled = False
         self._turn_task = asyncio.create_task(coro)
         return self._turn_task
 
@@ -139,7 +140,11 @@ class VoiceSession:
 
             # 1. Mientras Leia habla o sintetiza: bloquear captura normal para no transcribir el eco,
             #    pero permitir corte (barge-in) inmediato ante voz humana clara y sostenida.
-            turn_busy = self._turn_task is not None and not self._turn_task.done()
+            turn_busy = (
+                self._turn_task is not None
+                and not self._turn_task.done()
+                and not self._current_stream_cancelled
+            )
             if self._is_bot_speaking or turn_busy:
                 self._barge_in_prebuffer.append(window)
                 if len(self._barge_in_prebuffer) > 10:

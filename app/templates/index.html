@@ -1488,7 +1488,7 @@
           queueAudioBase64(data.data, data.is_final !== false);
           break;
         case 'speech':
-          speakNative(data.text);
+          speakNative(data.text, data.is_final !== false);
           break;
       }
     }
@@ -1571,25 +1571,24 @@
       source.start(0);
     }
 
-    function speakNative(text) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      setTimeout(() => {
-        updateStatus('speaking');
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'es-AR';
-        utterance.rate = 1.05;
-        utterance.onend = () => {
-          updateStatus('listening');
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'bot_playback_finished' }));
-          }
-        };
-        utterance.onerror = (e) => {
-          console.warn('Error en síntesis nativa:', e);
-        };
-        window.speechSynthesis.speak(utterance);
-      }, 50);
+    function speakNative(text, isFinal = true) {
+      if (!('speechSynthesis' in window) || !text) return;
+      updateStatus('speaking');
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'es-AR';
+      utterance.rate = 1.05;
+      utterance.onend = () => {
+        if (isFinal) {
+          notifyPlaybackFinished();
+        }
+      };
+      utterance.onerror = (e) => {
+        console.warn('Error en síntesis nativa:', e);
+        if (isFinal) {
+          notifyPlaybackFinished();
+        }
+      };
+      window.speechSynthesis.speak(utterance);
     }
 
     function sendTextMessage() {
